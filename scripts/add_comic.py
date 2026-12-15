@@ -85,8 +85,8 @@ def find_comicsdb_by_isbn(isbn):
                   re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", res[max(0, i - 400):i + 400]))[:500] if i >= 0 else "")
     links = list(dict.fromkeys(links))
     if DEBUG:
-        print("   HLEDÁNÍ:", url, links[:8])
-    for link in links[:8]:
+        print("   HLEDÁNÍ:", url, len(links), "odkazů", links[:8])
+    for link in links[:80]:
         full = urllib.parse.urljoin("https://comicsdb.cz/", link)
         if isbn_digits(isbn) in isbn_digits(" ".join(values_after(page_lines(page_text(full)), "ISBN/ISSN|ISBN"))):
             return full
