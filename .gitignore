@@ -1,2 +1,4 @@
 site/data.json
 __pycache__/
+.covers/
+site/*.pdf

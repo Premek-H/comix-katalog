@@ -145,8 +145,8 @@ function render() {
   }
   const list = filtrovane();
   const kusu = list.reduce((n, k) => n + k.pocet, 0);
-  $("#pocet").textContent = tab === "prodej"
-    ? `${list.length} titulů navíc (${list.reduce((n, k) => n + k.pocet - 1, 0)} ks k prodeji)`
+  $("#pocet").innerHTML = tab === "prodej"
+    ? `${list.length} titulů navíc (${list.reduce((n, k) => n + k.pocet - 1, 0)} ks k prodeji) · <a href="na-prodej.pdf" target="_blank">PDF na prodej</a>`
     : `${list.length} titulů · ${kusu} výtisků`;
   $("#mrizka").innerHTML = list.length ? list.map(karta).join("")
     : `<p class="prazdne">${tab === "prodej" ? "Zatím nic na prodej. V Excelu nastavte „Počet výtisků“ na 2 a víc." : "Nic nenalezeno."}</p>`;
