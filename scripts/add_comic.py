@@ -136,7 +136,7 @@ def main():
             print(rec)
             lines = page_lines(raw)
             i = next((n for n, l in enumerate(lines) if l.startswith("CdbID") or "Počet stran" in l), 0)
-            print("   ŘÁDKY:", " | ".join(lines[max(0, i - 60):i + 40]))
+            print("   ŘÁDKY:", " | ".join(lines[max(0, i - 45):i + 6]))
             continue
 
         # Už v katalogu? Pak jen zvýšit počet výtisků.
