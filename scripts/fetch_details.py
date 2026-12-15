@@ -1,6 +1,7 @@
-"""Doplní prázdný sloupec Žánr v data/katalog.xlsx ze stránek ComicsDB nebo obchodu CREW (sloupec Odkaz).
+"""Doplní prázdné sloupce Žánr, Cena (Kč) a Stran v data/katalog.xlsx ze stránek ComicsDB
+nebo obchodu CREW (sloupec Odkaz).
 
-Přepisuje jen prázdné buňky. Použití: python scripts/fetch_genres.py [--limit N] [--debug]
+Přepisuje jen prázdné buňky. Použití: python scripts/fetch_details.py [--limit N] [--debug]
 """
 import argparse
 import html
@@ -8,6 +9,8 @@ import re
 import time
 import urllib.request
 from pathlib import Path
+
+import copy
 
 import openpyxl
 
@@ -55,6 +58,48 @@ def genres_from_html(raw, crew=False):
     return text_after_label(raw)
 
 
+def page_lines(raw):
+    text = html.unescape(re.sub(r"<[^>]+>", "\n", raw))
+    return [l.strip() for l in text.splitlines() if l.strip()]
+
+
+def value_after(lines, labels):
+    """Hodnota za popiskem (např. „Stran“ → „80“), ať je na stejném nebo dalším řádku."""
+    for i, line in enumerate(lines):
+        for lab in labels:
+            m = re.fullmatch(rf"{lab}\s*:?\s*(.*)", line, re.I)
+            if m:
+                rest = m.group(1).strip()
+                if rest:
+                    return rest
+                if i + 1 < len(lines):
+                    return lines[i + 1]
+    return None
+
+
+def number(text):
+    if not text:
+        return None
+    m = re.search(r"\d[\d\s\u00a0]*(?:[.,]\d+)?", text)
+    if not m:
+        return None
+    try:
+        return int(round(float(re.sub(r"[\s\u00a0]", "", m.group(0)).replace(",", "."))))
+    except ValueError:
+        return None
+
+
+def details(raw, crew):
+    lines = page_lines(raw)
+    if crew:
+        price = number(value_after(lines, ["Původní cena", "Doporučená cena", "Běžná cena", "Cena"]))
+        pages = number(value_after(lines, ["Počet stran", "Stran", "Rozsah"]))
+    else:
+        price = number(value_after(lines, ["Původní cena", "Cena"]))
+        pages = number(value_after(lines, ["Stran", "Počet stran"]))
+    return price, pages
+
+
 def text_after_label(raw):
     """Text za popiskem „Žánr“/„Žánry“ až po další popisek."""
     text = html.unescape(re.sub(r"<[^>]+>", "\n", raw))
@@ -83,37 +128,60 @@ def main():
     ws = wb["Katalog"]
     hdr = {c.value: c.column for c in ws[1] if c.value}
     col_link, col_genre, col_title = hdr["Odkaz"], hdr["Žánr"], hdr["Název (ComicsDB)"]
+    col_price = hdr["Cena (Kč)"]
+    if "Stran" not in hdr:
+        c = ws.cell(1, ws.max_column + 1, "Stran")
+        src = ws.cell(1, c.column - 1)
+        for a in ("font", "fill", "alignment", "border"):
+            setattr(c, a, copy.copy(getattr(src, a)))
+        hdr["Stran"] = c.column
+    col_pages = hdr["Stran"]
+    empty = lambda r, c: ws.cell(r, c).value in (None, "")
 
     done = missing = errors = 0
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
         crew = "crew.cz" in str(url)
-        if not url or ws.cell(r, col_genre).value or not ("comicsdb.cz" in str(url) or crew):
+        todo = [c for c in (col_genre, col_price, col_pages) if empty(r, c)]
+        if not url or not todo or not ("comicsdb.cz" in str(url) or crew):
             continue
         if args.limit and done + missing + errors >= args.limit:
             break
         title = ws.cell(r, col_title).value
         try:
             raw = page_text(str(url).strip())
-            genres = genres_from_html(raw, crew)
+            genres = genres_from_html(raw, crew) if empty(r, col_genre) else None
+            price, pages = details(raw, crew)
             if args.debug:
-                i = raw.find("Žánr")
-                print(f"--- {title}\n{raw[max(0, i - 300):i + 900] if i >= 0 else '(Žánr nenalezen)'}\n")
+                lines = page_lines(raw)
+                idx = [i for i, l in enumerate(lines) if re.search(r"stran|cena", l, re.I)]
+                print(f"--- {title}")
+                for i in idx[:12]:
+                    print("   ", " | ".join(lines[i:i + 3]))
         except Exception as e:  # síť, 404…
             print(f"CHYBA  ř.{r} {title}: {e}")
             errors += 1
             continue
+        got = []
         if genres:
             ws.cell(r, col_genre, ", ".join(genres))
+            got.append(", ".join(genres))
+        if price and empty(r, col_price):
+            ws.cell(r, col_price, price)
+            got.append(f"{price} Kč")
+        if pages and empty(r, col_pages):
+            ws.cell(r, col_pages, pages)
+            got.append(f"{pages} stran")
+        if got:
             done += 1
-            print(f"OK     ř.{r} {title}: {', '.join(genres)}")
+            print(f"OK     ř.{r} {title}: {' · '.join(got)}")
         else:
             missing += 1
             print(f"BEZ    ř.{r} {title}")
         time.sleep(1)  # šetrně k ComicsDB
 
     wb.save(SRC)
-    print(f"\nDoplněno {done}, bez žánru {missing}, chyb {errors}")
+    print(f"\nDoplněno {done}, nic nového {missing}, chyb {errors}")
 
 
 if __name__ == "__main__":
