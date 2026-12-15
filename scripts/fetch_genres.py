@@ -1,4 +1,4 @@
-"""Doplní prázdný sloupec Žánr v data/katalog.xlsx ze stránek ComicsDB (sloupec Odkaz).
+"""Doplní prázdný sloupec Žánr v data/katalog.xlsx ze stránek ComicsDB nebo obchodu CREW (sloupec Odkaz).
 
 Přepisuje jen prázdné buňky. Použití: python scripts/fetch_genres.py [--limit N] [--debug]
 """
@@ -26,14 +26,37 @@ def page_text(url):
     return raw
 
 
-def genres_from_html(raw):
-    # 1) odkazy na žánry, např. <a href="/genre/12/...">historický</a>
-    links = re.findall(r'(?is)<a[^>]+href="[^"]*(?:genre|zanr)[^"]*"[^>]*>(.*?)</a>', raw)
+# Žánry obchodu CREW převedené na názvy používané v ComicsDB
+CREW_MAP = {
+    "akční a dobrodružné": ["akční", "dobrodružný"],
+    "fantasy a sci-fi": ["fantasy", "sci-fi"],
+    "humorné": ["humorný"],
+    "historické": ["historický"],
+    "horor": ["horor"],
+    "detektivky a krimi": ["detektivka"],
+    "superhrdinové": ["superhrdinský"],
+    "erotické": ["erotický"],
+    "pro děti": ["dětský"],
+}
+
+
+def genres_from_html(raw, crew=False):
+    if crew:
+        found = []
+        for g in text_after_label(raw):
+            found += CREW_MAP.get(g.lower(), [g.lower()])
+        return list(dict.fromkeys(found))
+    # 1) odkazy na žánry (ne odkazy na jiné komiksy, jejichž adresa slovo „žánr“ obsahuje)
+    links = re.findall(r'(?is)<a[^>]+href="(?![^"]*(?:/comics/|prehled))[^"]*(?:genre|zanr)[^"]*"[^>]*>(.*?)</a>', raw)
     found = [html.unescape(re.sub(r"<[^>]+>", "", g)).strip() for g in links]
     found = [g for g in found if g and len(g) < 40 and not g.lower().startswith(("žánr", "zanr", "genre"))]
     if found:
         return list(dict.fromkeys(found))
-    # 2) text za popiskem „Žánr“/„Žánry“ až po další popisek
+    return text_after_label(raw)
+
+
+def text_after_label(raw):
+    """Text za popiskem „Žánr“/„Žánry“ až po další popisek."""
     text = html.unescape(re.sub(r"<[^>]+>", "\n", raw))
     lines = [l.strip() for l in text.splitlines() if l.strip()]
     for i, line in enumerate(lines):
@@ -64,14 +87,15 @@ def main():
     done = missing = errors = 0
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
-        if not url or ws.cell(r, col_genre).value or "comicsdb.cz" not in str(url):
+        crew = "crew.cz" in str(url)
+        if not url or ws.cell(r, col_genre).value or not ("comicsdb.cz" in str(url) or crew):
             continue
         if args.limit and done + missing + errors >= args.limit:
             break
         title = ws.cell(r, col_title).value
         try:
             raw = page_text(str(url).strip())
-            genres = genres_from_html(raw)
+            genres = genres_from_html(raw, crew)
             if args.debug:
                 i = raw.find("Žánr")
                 print(f"--- {title}\n{raw[max(0, i - 300):i + 900] if i >= 0 else '(Žánr nenalezen)'}\n")
