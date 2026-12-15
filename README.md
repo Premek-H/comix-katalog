@@ -32,6 +32,8 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
 
+- **Hodnota sbírky** (jen pro majitele): ceny ze sloupce `Cena (Kč)` jdou na web jen zašifrované heslem z tajného klíče `CENY_HESLO` (Settings → Secrets and variables → Actions). Na webu se odemknou ikonou 🔒, ikonou oka se dají skrýt.
+
 Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m http.server -d site`
 
 ## Plán

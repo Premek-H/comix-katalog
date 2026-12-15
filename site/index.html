@@ -13,7 +13,15 @@
     <button data-tab="katalog" class="active">Katalog</button>
     <button data-tab="prodej">Na prodej</button>
     <button data-tab="chybi">Chybějící čísla</button>
+    <button data-tab="hodnota" id="tab-hodnota" hidden>Hodnota sbírky</button>
+    <button id="oko" class="ikona" hidden title="Skrýt / zobrazit ceny" aria-label="Skrýt nebo zobrazit ceny"></button>
+    <button id="zamek" class="ikona" title="Ceny (jen pro majitele)" aria-label="Odemknout ceny">🔒</button>
   </nav>
+  <form id="heslo-form" hidden>
+    <input id="heslo" type="password" placeholder="Heslo k cenám" autocomplete="current-password">
+    <button type="submit">Odemknout</button>
+    <span id="heslo-chyba"></span>
+  </form>
 </header>
 
 <section id="filtry">
@@ -38,6 +46,7 @@
 <main>
   <div id="mrizka" class="mrizka"></div>
   <div id="chybi" hidden></div>
+  <div id="hodnota" hidden></div>
 </main>
 
 <footer>
