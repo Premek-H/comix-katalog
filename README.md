@@ -43,5 +43,5 @@ Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m
 
 1. ✅ Repozitář a data
 2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
-3. Okno „Přidat komiks“: odkaz na ComicsDB (nebo ISBN) → automatické doplnění údajů do Excelu
+3. ✅ Okno „Přidat komiks“ (`site/pridat.html`): odkaz na ComicsDB / obchod CREW, ISBN nebo fotka čárového kódu → issue „Přidat komiks“ → workflow `pridat.yml` zapíše řádek do Excelu, doplní údaje z webu a issue zavře (jen majitel repozitáře)
 4. PDF katalog
