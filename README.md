@@ -22,9 +22,19 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 1. Stáhněte `data/katalog.xlsx`, upravte v Excelu (nové řádky přidávejte na konec, záhlaví neměňte).
 2. Na GitHubu otevřete složku `data` → **Add file → Upload files** a nahrajte soubor se stejným názvem.
 
+## Web
+
+Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scripts/build.py` převede Excel na `site/data.json`) a běží na **https://premek-h.github.io/comix-katalog/**.
+
+- **Chybějící čísla** se odhadují z názvů (`Série #3`, `Série 3: …`) u sérií, kde je aspoň 2 díly.
+- **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
+- **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
+
+Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m http.server -d site`
+
 ## Plán
 
 1. ✅ Repozitář a data
-2. Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
+2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
 3. Okno „Přidat komiks“: odkaz na ComicsDB (nebo ISBN) → automatické doplnění údajů do Excelu
 4. PDF katalog

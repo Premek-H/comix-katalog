@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comix katalog</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Comix katalog</h1>
+  <nav>
+    <button data-tab="katalog" class="active">Katalog</button>
+    <button data-tab="prodej">Na prodej</button>
+    <button data-tab="chybi">Chybějící čísla</button>
+  </nav>
+</header>
+
+<section id="filtry">
+  <input id="hledat" type="search" placeholder="Hledat název, autora, ISBN…" autocomplete="off">
+  <select id="nakladatel"><option value="">Všichni nakladatelé</option></select>
+  <select id="rok"><option value="">Všechny roky</option></select>
+  <select id="razeni">
+    <option value="nazev">Řadit: název</option>
+    <option value="rok">Řadit: rok (nejnovější)</option>
+    <option value="nakladatel">Řadit: nakladatel</option>
+  </select>
+  <span id="pocet"></span>
+</section>
+
+<main>
+  <div id="mrizka" class="mrizka"></div>
+  <div id="chybi" hidden></div>
+</main>
+
+<footer>
+  Údaje a obálky z <a href="https://comicsdb.cz" target="_blank" rel="noopener">ComicsDB.cz</a>.
+  Vidíte chybu? Klikněte u komiksu na „Navrhnout opravu“.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
