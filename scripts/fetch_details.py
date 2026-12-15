@@ -175,7 +175,7 @@ def main():
         if pages and empty(r, col_pages):
             ws.cell(r, col_pages, pages)
             got.append(f"{pages} stran")
-        cover = re.search(r'(?:https://comicsdb\.cz)?/pics/\d+/b_[^"'\s>]+', raw) if not crew else None
+        cover = re.search(r"(?:https://comicsdb\.cz)?/pics/\d+/b_[^\"'\s>]+", raw) if not crew else None
         if cover and empty(r, col_cover):
             url_c = cover.group(0)
             ws.cell(r, col_cover, url_c if url_c.startswith("http") else "https://comicsdb.cz" + url_c)
