@@ -16,6 +16,8 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 | **Počet výtisků** | kolik kusů vlastním (výchozí 1; 2 a víc = nabídka k prodeji) |
 | **Cena (Kč)** | pořizovací cena nebo odhadní hodnota |
 | **Poznámka** | cokoli dalšího (stav výtisku, podpis…) |
+| **Série** | název série (předvyplněno z názvu, lze opravit) |
+| **Žánr** | jeden nebo více žánrů oddělených čárkou |
 
 ### Jak upravit data
 

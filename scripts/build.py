@@ -24,6 +24,8 @@ COLUMNS = {
     "Počet výtisků": "pocet",
     "Cena (Kč)": "cena",
     "Poznámka": "poznamka",
+    "Série": "serie_ruc",
+    "Žánr": "zanr",
 }
 
 # "Alisik #01: Podzim", "Modrá CREW 12: …", "Druuna 3 (paperback)", "Tintinova dobrodružství, svazek 1"
@@ -63,11 +65,15 @@ def main():
         rec["pocet"] = to_int(rec.get("pocet"), 1)
         rec["cena"] = to_int(rec.get("cena"), None) if rec.get("cena") else None
         rec["serie"], rec["cislo"] = parse_series(rec["nazev"])
+        if rec.pop("serie_ruc", ""):
+            rec["serie"] = str(row[index["serie_ruc"]]).strip()
+        rec["zanry"] = [z.strip() for z in re.split(r"[,;/]", rec.pop("zanr", "")) if z.strip()]
+        rec["autori"] = sorted({a.strip() for a in re.split(r",(?![^()]*\))", f"{rec.get('scenar', '')},{rec.get('kresba', '')}") if a.strip()})
         items.append(rec)
 
     by_series = defaultdict(set)
     for it in items:
-        if it["serie"]:
+        if it["serie"] and it["cislo"] is not None:
             by_series[it["serie"]].add(it["cislo"])
     missing_issues = []
     for serie, nums in sorted(by_series.items()):

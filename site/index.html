@@ -19,12 +19,19 @@
 <section id="filtry">
   <input id="hledat" type="search" placeholder="Hledat název, autora, ISBN…" autocomplete="off">
   <select id="nakladatel"><option value="">Všichni nakladatelé</option></select>
+  <select id="serie"><option value="">Všechny série</option></select>
+  <select id="zanr" hidden><option value="">Všechny žánry</option></select>
+  <select id="autor"><option value="">Všichni autoři</option></select>
   <select id="rok"><option value="">Všechny roky</option></select>
   <select id="razeni">
     <option value="nazev">Řadit: název</option>
     <option value="rok">Řadit: rok (nejnovější)</option>
+    <option value="serie">Řadit: série a číslo</option>
     <option value="nakladatel">Řadit: nakladatel</option>
+    <option value="zanr">Řadit: žánr</option>
+    <option value="autor">Řadit: autor</option>
   </select>
+  <button id="zrusit" type="button">Zrušit filtry</button>
   <span id="pocet"></span>
 </section>
 

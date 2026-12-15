@@ -31,6 +31,8 @@ function karta(k) {
       ${navic}
       <h2><a href="${esc(safeUrl(k.odkaz))}" target="_blank" rel="noopener">${esc(k.nazev)}</a></h2>
       <div class="meta">${esc(k.nakladatel)}${k.rok ? " · " + esc(k.rok) : ""}</div>
+      ${k.serie ? `<div class="meta">Série: ${esc(k.serie)}${k.cislo != null ? " #" + k.cislo : ""}</div>` : ""}
+      ${k.zanry.length ? `<div class="zanry">${k.zanry.map((z) => `<span>${esc(z)}</span>`).join("")}</div>` : ""}
       <div class="autori" title="${esc(autori)}">${esc(autori)}</div>
       ${k.poznamka ? `<div class="meta">${esc(k.poznamka)}</div>` : ""}
       <a class="oprava" href="${opravaUrl(k)}" target="_blank" rel="noopener">Navrhnout opravu</a>
@@ -42,18 +44,29 @@ function filtrovane() {
   const q = norm($("#hledat").value).trim();
   const nak = $("#nakladatel").value;
   const rok = $("#rok").value;
+  const serie = $("#serie").value;
+  const zanr = $("#zanr").value;
+  const autor = $("#autor").value;
   let list = data.komiksy.filter((k) =>
     (tab !== "prodej" || k.pocet > 1) &&
     (!nak || k.nakladatel === nak) &&
     (!rok || k.rok === rok) &&
-    (!q || norm([k.nazev, k.scenar, k.kresba, k.nakladatel, k.isbn, k.poznamka].join(" ")).includes(q))
+    (!serie || k.serie === serie) &&
+    (!zanr || k.zanry.includes(zanr)) &&
+    (!autor || k.autori.includes(autor)) &&
+    (!q || norm([k.nazev, k.scenar, k.kresba, k.nakladatel, k.isbn, k.poznamka, k.serie, ...k.zanry].join(" ")).includes(q))
   );
   const by = $("#razeni").value;
   const coll = new Intl.Collator("cs", { numeric: true });
+  const last = (v) => (v ? v : "\uffff"); // prázdné hodnoty na konec
+  const name = (a, b) => coll.compare(a.nazev, b.nazev);
   list.sort((a, b) =>
-    by === "rok" ? (b.rok || "").localeCompare(a.rok || "") || coll.compare(a.nazev, b.nazev)
-    : by === "nakladatel" ? coll.compare(a.nakladatel, b.nakladatel) || coll.compare(a.nazev, b.nazev)
-    : coll.compare(a.nazev, b.nazev));
+    by === "rok" ? (b.rok || "").localeCompare(a.rok || "") || name(a, b)
+    : by === "nakladatel" ? coll.compare(a.nakladatel, b.nakladatel) || name(a, b)
+    : by === "serie" ? coll.compare(last(a.serie), last(b.serie)) || (a.cislo ?? 0) - (b.cislo ?? 0) || name(a, b)
+    : by === "zanr" ? coll.compare(last(a.zanry[0]), last(b.zanry[0])) || name(a, b)
+    : by === "autor" ? coll.compare(last(a.autori[0]), last(b.autori[0])) || name(a, b)
+    : name(a, b));
   return list;
 }
 
@@ -89,8 +102,16 @@ async function init() {
   data = await (await fetch("data.json", { cache: "no-cache" })).json();
   fillSelect($("#nakladatel"), data.komiksy.map((k) => k.nakladatel));
   fillSelect($("#rok"), data.komiksy.map((k) => k.rok));
+  fillSelect($("#serie"), data.komiksy.map((k) => k.serie));
+  fillSelect($("#autor"), data.komiksy.flatMap((k) => k.autori));
+  const zanry = data.komiksy.flatMap((k) => k.zanry);
+  fillSelect($("#zanr"), zanry);
+  $("#zanr").hidden = !zanry.length;
+  if (!zanry.length) $("#razeni").querySelector('[value="zanr"]').remove();
   [...$("#rok").options].slice(1).reverse().forEach((o) => $("#rok").add(o));
-  ["#hledat", "#nakladatel", "#rok", "#razeni"].forEach((s) => $(s).addEventListener("input", render));
+  const filtry = ["#hledat", "#nakladatel", "#serie", "#zanr", "#autor", "#rok"];
+  [...filtry, "#razeni"].forEach((s) => $(s).addEventListener("input", render));
+  $("#zrusit").addEventListener("click", () => { filtry.forEach((s) => ($(s).value = "")); render(); });
   document.querySelectorAll("nav button").forEach((b) => b.addEventListener("click", () => {
     tab = b.dataset.tab;
     document.querySelectorAll("nav button").forEach((x) => x.classList.toggle("active", x === b));
