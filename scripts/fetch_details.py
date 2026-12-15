@@ -123,6 +123,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--debug", action="store_true")
+    ap.add_argument("--stav", help="zpracovat jen řádky s tímto Stavem (např. „přidáno“)")
     args = ap.parse_args()
 
     wb = openpyxl.load_workbook(SRC)
@@ -145,6 +146,8 @@ def main():
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
         crew = "crew.cz" in str(url)
+        if args.stav and ws.cell(r, hdr["Stav"]).value != args.stav:
+            continue
         todo = [c for c in (col_genre, col_price, col_pages, col_market, col_cover) if empty(r, c)]
         if not url or not todo or not ("comicsdb.cz" in str(url) or crew):
             continue

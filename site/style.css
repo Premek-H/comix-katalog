@@ -52,3 +52,12 @@ body.hodnota-skryta .celkem { filter:blur(7px); user-select:none; }
 .tabulka th, .tabulka td { text-align:left; padding:8px 12px; border-bottom:1px solid var(--line); font-size:.9rem; }
 .tabulka td.num, .tabulka th.num { text-align:right; font-variant-numeric:tabular-nums; }
 #hodnota h2 { font-size:1.05rem; margin:18px 0 8px; }
+.domu { color:inherit; text-decoration:none; }
+a.tlacitko { font:inherit; padding:8px 14px; border:1px solid var(--line); background:var(--card); color:var(--text); border-radius:999px; text-decoration:none; }
+.pridat { max-width:720px; margin:0 auto; padding-top:16px; }
+.pridat h2 { margin:8px 0; }
+.zona { display:flex; flex-direction:column; align-items:center; gap:6px; padding:36px 16px; margin:16px 0; border:2px dashed var(--line); border-radius:12px; background:var(--card); cursor:pointer; text-align:center; }
+.zona.nad, .zona:focus { border-color:var(--accent); outline:none; }
+#nahled { max-width:200px; max-height:260px; border-radius:8px; display:block; margin:0 auto 8px; }
+#vstup { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
+button.hlavni { font:inherit; font-weight:600; margin:10px 0; padding:10px 18px; border:0; border-radius:999px; background:var(--accent); color:#fff; cursor:pointer; }

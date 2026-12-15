@@ -14,6 +14,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: katalog-excel
+  cancel-in-progress: false
+
 jobs:
   zanry:
     runs-on: ubuntu-latest

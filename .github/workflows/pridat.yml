@@ -1,0 +1,61 @@
+name: Přidat komiks
+
+# Majitel založí issue „Přidat komiks“ (tlačítko na webu) s odkazy nebo ISBN.
+# Komiksy se zapíší do Excelu, doplní se údaje z webu a issue se zavře s výsledkem.
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      vstup:
+        description: "Odkazy (ComicsDB / obchod CREW) nebo ISBN, oddělené mezerou"
+        required: true
+      zkouska:
+        description: "Jen vypsat nalezené údaje, nic neukládat"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: katalog-excel
+  cancel-in-progress: false
+
+jobs:
+  pridat:
+    # Přidávat smí jen majitel repozitáře.
+    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, 'Přidat') && github.event.issue.user.login == github.repository_owner)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - name: Přidat do Excelu
+        env:
+          VSTUP: ${{ github.event.issue.body || inputs.vstup }}
+          ZKOUSKA: ${{ inputs.zkouska && '--dry-run' || '' }}
+        run: |
+          printf '%s\n' "$VSTUP" | tr ' ' '\n' > vstup.txt
+          python scripts/add_comic.py vstup.txt --report vysledek.md $ZKOUSKA
+      - name: Doplnit žánr, cenu, stran a obálku
+        if: ${{ !inputs.zkouska }}
+        run: python scripts/fetch_details.py --stav "přidáno"
+      - name: Uložit Excel
+        if: ${{ !inputs.zkouska }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data/katalog.xlsx
+          git diff --cached --quiet || (git commit -m "Přidat komiks" && git push)
+      - name: Odpovědět a zavřít issue
+        if: github.event_name == 'issues'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          printf '\nKatalog se za minutu aktualizuje: https://premek-h.github.io/comix-katalog/\n' >> vysledek.md
+          gh issue comment ${{ github.event.issue.number }} --repo ${{ github.repository }} --body-file vysledek.md
+          gh issue close ${{ github.event.issue.number }} --repo ${{ github.repository }}
