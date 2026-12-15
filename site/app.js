@@ -84,7 +84,7 @@ function karta(k) {
       ${navic}
       <h2><a href="${esc(safeUrl(k.odkaz))}" target="_blank" rel="noopener">${esc(k.nazev)}</a></h2>
       <div class="meta">${esc(k.nakladatel)}${k.rok ? " · " + esc(k.rok) : ""}</div>
-      ${k.serie ? `<div class="meta">Série: ${esc(k.serie)}${k.cislo != null ? " #" + k.cislo : ""}</div>` : ""}
+      ${k.serie ? `<div class="meta">Série: ${esc(k.serie)}${k.cisla.length ? " #" + k.cisla.join(", ") : ""}</div>` : ""}
       ${k.zanry.length ? `<div class="zanry">${k.zanry.map((z) => `<span>${esc(z)}</span>`).join("")}</div>` : ""}
       <div class="autori" title="${esc(autori)}">${esc(autori)}</div>
       ${k.poznamka ? `<div class="meta">${esc(k.poznamka)}</div>` : ""}

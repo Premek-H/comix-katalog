@@ -129,7 +129,7 @@ def main():
     ws = wb["Katalog"]
     hdr = {c.value: c.column for c in ws[1] if c.value}
     col_link, col_genre, col_title = hdr["Odkaz"], hdr["Žánr"], hdr["Název (ComicsDB)"]
-    col_price = hdr["Cena (Kč)"]
+    col_price, col_cover = hdr["Cena (Kč)"], hdr["Obálka"]
     for name in ("Stran", "Tržní cena (Kč)"):
         if name not in hdr:
             c = ws.cell(1, ws.max_column + 1, name)
@@ -145,7 +145,7 @@ def main():
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
         crew = "crew.cz" in str(url)
-        todo = [c for c in (col_genre, col_price, col_pages, col_market) if empty(r, c)]
+        todo = [c for c in (col_genre, col_price, col_pages, col_market, col_cover) if empty(r, c)]
         if not url or not todo or not ("comicsdb.cz" in str(url) or crew):
             continue
         if args.limit and done + missing + errors >= args.limit:
@@ -175,6 +175,11 @@ def main():
         if pages and empty(r, col_pages):
             ws.cell(r, col_pages, pages)
             got.append(f"{pages} stran")
+        cover = re.search(r'(?:https://comicsdb\.cz)?/pics/\d+/b_[^"'\s>]+', raw) if not crew else None
+        if cover and empty(r, col_cover):
+            url_c = cover.group(0)
+            ws.cell(r, col_cover, url_c if url_c.startswith("http") else "https://comicsdb.cz" + url_c)
+            got.append("obálka")
         if market and empty(r, col_market):
             ws.cell(r, col_market, market)
             got.append(f"tržní {market} Kč")

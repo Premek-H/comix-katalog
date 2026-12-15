@@ -25,20 +25,35 @@ COLUMNS = {
     "Cena (Kč)": "cena",
     "Poznámka": "poznamka",
     "Série": "serie_ruc",
+    "Číslo": "cislo_ruc",
     "Žánr": "zanr",
     "Stran": "stran",
     "Tržní cena (Kč)": "trzni",
 }
 
 # "Alisik #01: Podzim", "Modrá CREW 12: …", "Druuna 3 (paperback)", "Tintinova dobrodružství, svazek 1"
-SERIES_RE = re.compile(r"^(?P<serie>.+?)\s*(?:#\s*|,\s*svazek\s+)?(?P<cislo>\d{1,3})(?=\s*$|\s*[:(–-]\D|\s*[:(])")
+NUMS = r"(?<!\d)\d{1,3}(?!\d)(?:\s*(?:,|\ba\b|-|–)\s*\d{1,3}(?!\d))*"
+# "Alisik #01: Podzim", "Aristophania #1, 2", "Modrá CREW 12: …", "Druuna 3 (paperback)", "Tintinova dobrodružství, svazek 1"
+SERIES_RE = re.compile(rf"^(?P<serie>.+?)\s*(?:#\s*|,\s*svazek\s+)?(?P<cisla>{NUMS})(?=\s*$|\s*[:(–-]\D|\s*[:(])")
+
+
+def parse_numbers(text):
+    """„1, 2“ → [1, 2]; „1-3“ → [1, 2, 3]; „5 a 6“ → [5, 6]."""
+    out = []
+    for part in re.split(r"\s*(?:,|\ba\b)\s*", str(text).strip()):
+        m = re.fullmatch(r"(\d{1,3})\s*[-–]\s*(\d{1,3})", part)
+        if m and int(m.group(1)) <= int(m.group(2)):
+            out += range(int(m.group(1)), int(m.group(2)) + 1)
+        elif part.isdigit():
+            out.append(int(part))
+    return out
 
 
 def parse_series(title):
     m = SERIES_RE.match(title)
     if not m:
-        return None, None
-    return m.group("serie").strip(" ,:–-"), int(m.group("cislo"))
+        return None, []
+    return m.group("serie").strip(" ,:–-"), parse_numbers(m.group("cisla"))
 
 
 def to_int(value, default):
@@ -67,17 +82,22 @@ def main():
         rec["pocet"] = to_int(rec.get("pocet"), 1)
         for k in ("cena", "trzni", "stran"):
             rec[k] = to_int(rec.get(k), None) if rec.get(k) else None
-        rec["serie"], rec["cislo"] = parse_series(rec["nazev"])
-        if rec.pop("serie_ruc", ""):
-            rec["serie"] = str(row[index["serie_ruc"]]).strip()
+        rec["serie"], rec["cisla"] = parse_series(rec["nazev"])
+        if rec.get("serie_ruc"):
+            rec["serie"] = rec["serie_ruc"]
+        if rec.get("cislo_ruc"):
+            rec["cisla"] = parse_numbers(rec["cislo_ruc"])
+        rec.pop("serie_ruc", None)
+        rec.pop("cislo_ruc", None)
+        rec["cislo"] = rec["cisla"][0] if rec["cisla"] else None
         rec["zanry"] = [z.strip() for z in re.split(r"[,;/]", rec.pop("zanr", "")) if z.strip()]
         rec["autori"] = sorted({a.strip() for a in re.split(r",(?![^()]*\))", f"{rec.get('scenar', '')},{rec.get('kresba', '')}") if a.strip()})
         items.append(rec)
 
     by_series = defaultdict(set)
     for it in items:
-        if it["serie"] and it["cislo"] is not None:
-            by_series[it["serie"]].add(it["cislo"])
+        if it["serie"] and it["cisla"]:
+            by_series[it["serie"]].update(it["cisla"])
     missing_issues = []
     for serie, nums in sorted(by_series.items()):
         if len(nums) < 2:
