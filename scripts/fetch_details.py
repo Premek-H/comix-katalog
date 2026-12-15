@@ -1,4 +1,4 @@
-"""Doplní prázdné sloupce Žánr, Cena (Kč) a Stran v data/katalog.xlsx ze stránek ComicsDB
+"""Doplní prázdné sloupce Žánr, Cena (Kč), Stran a Tržní cena (Kč) v data/katalog.xlsx ze stránek ComicsDB
 nebo obchodu CREW (sloupec Odkaz).
 
 Přepisuje jen prázdné buňky. Použití: python scripts/fetch_details.py [--limit N] [--debug]
@@ -97,7 +97,8 @@ def details(raw, crew):
     else:
         price = number(value_after(lines, ["Původní cena", "Cena"]))
         pages = number(value_after(lines, ["Stran", "Počet stran"]))
-    return price, pages
+    market = None if crew else number(value_after(lines, ["Tržní cena"]))
+    return price, pages, market
 
 
 def text_after_label(raw):
@@ -129,20 +130,22 @@ def main():
     hdr = {c.value: c.column for c in ws[1] if c.value}
     col_link, col_genre, col_title = hdr["Odkaz"], hdr["Žánr"], hdr["Název (ComicsDB)"]
     col_price = hdr["Cena (Kč)"]
-    if "Stran" not in hdr:
-        c = ws.cell(1, ws.max_column + 1, "Stran")
-        src = ws.cell(1, c.column - 1)
-        for a in ("font", "fill", "alignment", "border"):
-            setattr(c, a, copy.copy(getattr(src, a)))
-        hdr["Stran"] = c.column
-    col_pages = hdr["Stran"]
+    for name in ("Stran", "Tržní cena (Kč)"):
+        if name not in hdr:
+            c = ws.cell(1, ws.max_column + 1, name)
+            src = ws.cell(1, c.column - 1)
+            for a in ("font", "fill", "alignment", "border"):
+                setattr(c, a, copy.copy(getattr(src, a)))
+            ws.column_dimensions[c.column_letter].width = 15
+            hdr[name] = c.column
+    col_pages, col_market = hdr["Stran"], hdr["Tržní cena (Kč)"]
     empty = lambda r, c: ws.cell(r, c).value in (None, "")
 
     done = missing = errors = 0
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
         crew = "crew.cz" in str(url)
-        todo = [c for c in (col_genre, col_price, col_pages) if empty(r, c)]
+        todo = [c for c in (col_genre, col_price, col_pages, col_market) if empty(r, c)]
         if not url or not todo or not ("comicsdb.cz" in str(url) or crew):
             continue
         if args.limit and done + missing + errors >= args.limit:
@@ -151,7 +154,7 @@ def main():
         try:
             raw = page_text(str(url).strip())
             genres = genres_from_html(raw, crew) if empty(r, col_genre) else None
-            price, pages = details(raw, crew)
+            price, pages, market = details(raw, crew)
             if args.debug:
                 lines = page_lines(raw)
                 idx = [i for i, l in enumerate(lines) if re.search(r"stran|cena", l, re.I)]
@@ -172,6 +175,9 @@ def main():
         if pages and empty(r, col_pages):
             ws.cell(r, col_pages, pages)
             got.append(f"{pages} stran")
+        if market and empty(r, col_market):
+            ws.cell(r, col_market, market)
+            got.append(f"tržní {market} Kč")
         if got:
             done += 1
             print(f"OK     ř.{r} {title}: {' · '.join(got)}")
