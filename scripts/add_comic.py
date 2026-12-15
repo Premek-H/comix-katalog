@@ -16,13 +16,14 @@ from pathlib import Path
 import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fetch_details import SRC, page_lines, page_text  # noqa: E402
+from fetch_details import SRC, UA, page_lines, page_text  # noqa: E402
 
 URL_RE = re.compile(r"https?://(?:www\.)?(?:comicsdb\.cz/comics/\d+[^\s)>\]]*|obchod\.crew\.cz/detail/[^\s)>\]]+)")
 ISBN_RE = re.compile(r"\b(?:97[89][-\s]?)?(?:\d[-\s]?){9}[\dXx]\b")
 STOP = ("CdbID", "ISBN", "ISSN", "Nakladatel", "Vydáno", "Vydání", "Rok", "Formát", "Vazba", "Stran", "Počet stran",
         "Scénář", "Kresba", "Barvy", "Obálka", "Překlad", "Žánry", "Žánr", "Tisk", "Původní cena", "Tržní cena",
-        "Série", "Edice", "Originál", "Jazyk", "Hodnocení", "Tagy", "Země", "Původní nakladatel", "Lettering")
+        "Série", "Edice", "Originál", "Jazyk", "Hodnocení", "Tagy", "Země", "Původní nakladatel", "Lettering",
+        "Art", "Redakce", "Hmotnost", "Varianty", "Vydavatel", "Svět", "Pravidelná série", "Inkoust", "Tužka", "Námět")
 
 
 DEBUG = "--dry-run" in sys.argv
@@ -35,7 +36,7 @@ def isbn_digits(s):
 def values_after(lines, label):
     """Všechny hodnoty za popiskem až po další popisek (např. více autorů pod „Scénář“)."""
     for i, line in enumerate(lines):
-        m = re.fullmatch(rf"{label}\s*:?\s*(.*)", line, re.I)
+        m = re.fullmatch(rf"(?:{label})(?![^\W\d_])\s*:?\s*(.*)", line, re.I)
         if not m:
             continue
         out = [m.group(1)] if m.group(1) else []
@@ -58,48 +59,54 @@ def title_of(raw):
 
 
 def find_comicsdb_by_isbn(isbn):
-    """Najde komiks na ComicsDB podle ISBN přes vyhledávací formulář webu."""
-    home = page_text("https://comicsdb.cz/")
+    """Najde komiks na ComicsDB podle ISBN přes vyhledávací formulář webu (POST s csrf a cookies)."""
+    import http.cookiejar
+    import urllib.request
+
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+    opener.addheaders = [("User-Agent", UA)]
+    home = opener.open("https://comicsdb.cz/", timeout=30).read().decode("utf-8", "replace")
+    form = re.search(r'(?is)<form[^>]+name="fullsearch".*?</form>', home)
+    if not form:
+        return None
+    action = re.search(r'action="([^"]*)"', form.group(0))
+    csrf = re.search(r'name="csrf"\s+value="([^"]+)"', form.group(0))
+    data = urllib.parse.urlencode({"csrf": csrf.group(1) if csrf else "", "fullsearch": isbn}).encode()
+    url = urllib.parse.urljoin("https://comicsdb.cz/", action.group(1) if action else "/vyhledavani/")
+    res = opener.open(urllib.request.Request(url, data=data), timeout=30).read().decode("utf-8", "replace")
+    links = list(dict.fromkeys(re.findall(r'href="((?:https://comicsdb\.cz)?/comics/\d+/[^"#?]+)"', res)))
     if DEBUG:
-        for f in re.findall(r"(?is)<form\b.*?</form>", home):
-            print("   FORM:", re.sub(r"\s+", " ", f)[:600])
-    for form in re.findall(r"(?is)<form\b[^>]*>.*?</form>", home):
-        action = re.search(r'action="([^"]*)"', form)
-        name = re.search(r'<input[^>]+type="(?:search|text)"[^>]*name="([^"]+)"', form) or \
-            re.search(r'<input[^>]+name="([^"]+)"[^>]*type="(?:search|text)"', form)
-        if not name:
-            continue
-        url = urllib.parse.urljoin("https://comicsdb.cz/", action.group(1) if action else "/")
-        url += ("&" if "?" in url else "?") + urllib.parse.urlencode({name.group(1): isbn})
-        res = page_text(url)
-        links = list(dict.fromkeys(re.findall(r'href="((?:https://comicsdb\.cz)?/comics/\d+/[^"]+)"', res)))
-        for link in links[:5]:
-            full = urllib.parse.urljoin("https://comicsdb.cz/", link)
-            if isbn_digits(isbn) in isbn_digits(" ".join(values_after(page_lines(page_text(full)), "ISBN(?:/ISSN)?"))):
-                return full
+        print("   HLEDÁNÍ:", url, links[:8])
+    for link in links[:8]:
+        full = urllib.parse.urljoin("https://comicsdb.cz/", link)
+        if isbn_digits(isbn) in isbn_digits(" ".join(values_after(page_lines(page_text(full)), "ISBN/ISSN|ISBN"))):
+            return full
     return None
 
 
 def parse_page(url, raw):
     lines = page_lines(raw)
     crew = "crew.cz" in url
-    year = None
-    for lab in ("Vydáno", "Vydání", "Rok vydání", "Datum vydání", "Rok"):
-        m = re.search(r"\b(19|20)\d{2}\b", " ".join(values_after(lines, lab)))
-        if m:
-            year = m.group(0)
-            break
-    if not year:
-        m = re.search(r"vydání,\s*[^\d\n]*((?:19|20)\d{2})", "\n".join(lines))
-        year = m.group(1) if m else None
-    isbn = next(iter(values_after(lines, "ISBN(?:/ISSN)?")), None)
+    title = title_of(raw)
+    publisher = year = None
+    if crew:
+        publisher = next(iter(values_after(lines, "Vydavatel")), None) or "CREW"
+    else:
+        # Na ComicsDB je pod názvem: nakladatel | „1. vydání“ | „říjen 2024“
+        for i, line in enumerate(lines):
+            if line == title and i + 3 < len(lines) and re.fullmatch(r"\d+\.\s*vydání", lines[i + 2]):
+                publisher = lines[i + 1]
+                m = re.search(r"\b(?:19|20)\d{2}\b", lines[i + 3])
+                year = m.group(0) if m else None
+                break
+        publisher = publisher or next(iter(values_after(lines, "Nakladatel")), None)
     return {
-        "Název (ComicsDB)": title_of(raw),
-        "Scénář (ComicsDB)": ", ".join(values_after(lines, "Scénář")) or None,
-        "Kresba (ComicsDB)": ", ".join(values_after(lines, "Kresba")) or None,
-        "Nakladatel (ComicsDB)": ("CREW" if crew else None) or next(iter(values_after(lines, "Nakladatel")), None),
+        "Název (ComicsDB)": title,
+        "Scénář (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Scénář"))) or None,
+        "Kresba (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Kresba|Art"))) or None,
+        "Nakladatel (ComicsDB)": publisher,
         "Rok (ComicsDB)": year,
-        "ISBN": isbn,
+        "ISBN": next(iter(values_after(lines, "ISBN/ISSN|ISBN")), None),
         "Odkaz": url,
     }
 
