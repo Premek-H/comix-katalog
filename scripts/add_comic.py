@@ -33,9 +33,11 @@ def isbn_digits(s):
     return re.sub(r"[^0-9Xx]", "", str(s or "")).upper()
 
 
-def values_after(lines, label):
+def values_after(lines, label, start=0):
     """Všechny hodnoty za popiskem až po další popisek (např. více autorů pod „Scénář“)."""
     for i, line in enumerate(lines):
+        if i < start:
+            continue
         m = re.fullmatch(rf"(?:{label})(?![^\W\d_])\s*:?\s*(.*)", line, re.I)
         if not m:
             continue
@@ -71,10 +73,17 @@ def find_comicsdb_by_isbn(isbn):
         return None
     action = re.search(r'action="([^"]*)"', form.group(0))
     csrf = re.search(r'name="csrf"\s+value="([^"]+)"', form.group(0))
-    data = urllib.parse.urlencode({"csrf": csrf.group(1) if csrf else "", "fullsearch": isbn}).encode()
     url = urllib.parse.urljoin("https://comicsdb.cz/", action.group(1) if action else "/vyhledavani/")
-    res = opener.open(urllib.request.Request(url, data=data), timeout=30).read().decode("utf-8", "replace")
-    links = list(dict.fromkeys(re.findall(r'href="((?:https://comicsdb\.cz)?/comics/\d+/[^"#?]+)"', res)))
+    links = []
+    for q in dict.fromkeys([isbn, isbn_digits(isbn)]):
+        data = urllib.parse.urlencode({"csrf": csrf.group(1) if csrf else "", "fullsearch": q}).encode()
+        res = opener.open(urllib.request.Request(url, data=data), timeout=30).read().decode("utf-8", "replace")
+        links += re.findall(r'href="((?:https://comicsdb\.cz)?/comics/\d+/[^"#?/]+)/?"', res)
+        if DEBUG:
+            i = res.find(q)
+            print("   VÝSLEDEK:", q, "nalezeno v odpovědi" if i >= 0 else "není v odpovědi",
+                  re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", res[max(0, i - 400):i + 400]))[:500] if i >= 0 else "")
+    links = list(dict.fromkeys(links))
     if DEBUG:
         print("   HLEDÁNÍ:", url, links[:8])
     for link in links[:8]:
@@ -89,8 +98,9 @@ def parse_page(url, raw):
     crew = "crew.cz" in url
     title = title_of(raw)
     publisher = year = None
+    start = next((i for i, l in enumerate(lines) if l == title), 0)  # přeskočit menu webu
     if crew:
-        publisher = next(iter(values_after(lines, "Vydavatel")), None) or "CREW"
+        publisher = next(iter(values_after(lines, "Vydavatel", start)), None) or "CREW"
     else:
         # Na ComicsDB je pod názvem: nakladatel | „1. vydání“ | „říjen 2024“
         for i, line in enumerate(lines):
@@ -99,14 +109,14 @@ def parse_page(url, raw):
                 m = re.search(r"\b(?:19|20)\d{2}\b", lines[i + 3])
                 year = m.group(0) if m else None
                 break
-        publisher = publisher or next(iter(values_after(lines, "Nakladatel")), None)
+        publisher = publisher or next(iter(values_after(lines, "Nakladatel", start)), None)
     return {
         "Název (ComicsDB)": title,
-        "Scénář (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Scénář"))) or None,
-        "Kresba (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Kresba|Art"))) or None,
+        "Scénář (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Scénář", start))) or None,
+        "Kresba (ComicsDB)": ", ".join(dict.fromkeys(values_after(lines, "Kresba|Art", start))) or None,
         "Nakladatel (ComicsDB)": publisher,
         "Rok (ComicsDB)": year,
-        "ISBN": next(iter(values_after(lines, "ISBN/ISSN|ISBN")), None),
+        "ISBN": next(iter(values_after(lines, "ISBN/ISSN|ISBN", start)), None),
         "Odkaz": url,
     }
 
