@@ -1,0 +1,32 @@
+name: Doplnit žánry
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Kolik komiksů zpracovat (0 = všechny s prázdným žánrem)"
+        default: "0"
+      debug:
+        description: "Vypsat do logu kus HTML kolem žánru"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  zanry:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - run: python scripts/fetch_genres.py --limit "${{ inputs.limit }}" ${{ inputs.debug && '--debug' || '' }}
+      - name: Uložit Excel
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data/katalog.xlsx
+          git diff --cached --quiet || (git commit -m "Doplnit žánry z ComicsDB" && git push)
