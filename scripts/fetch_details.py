@@ -92,7 +92,7 @@ def number(text):
 def details(raw, crew):
     lines = page_lines(raw)
     if crew:
-        price = number(value_after(lines, ["Původní cena", "Doporučená cena", "Běžná cena", "Cena"]))
+        price = number(value_after(lines, ["Základní cena", "Původní cena", "Doporučená cena", "Běžná cena", "Vaše cena s DPH", "Cena"]))
         pages = number(value_after(lines, ["Počet stran", "Stran", "Rozsah"]))
     else:
         price = number(value_after(lines, ["Původní cena", "Cena"]))

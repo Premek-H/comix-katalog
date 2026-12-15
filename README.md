@@ -14,10 +14,12 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 | Odkaz | stránka komiksu na comicsdb.cz |
 | Obálka | URL obrázku obálky |
 | **Počet výtisků** | kolik kusů vlastním (výchozí 1; 2 a víc = nabídka k prodeji) |
-| **Cena (Kč)** | pořizovací cena nebo odhadní hodnota |
+| **Cena (Kč)** | původní cena (z ComicsDB / CREW) |
 | **Poznámka** | cokoli dalšího (stav výtisku, podpis…) |
 | **Série** | název série (předvyplněno z názvu, lze opravit) |
 | **Žánr** | jeden nebo více žánrů oddělených čárkou |
+| **Stran** | počet stran |
+| **Tržní cena (Kč)** | tržní cena podle ComicsDB (Aukro), pokud je uvedena |
 
 ### Jak upravit data
 
@@ -32,7 +34,8 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
 
-- **Hodnota sbírky** (jen pro majitele): ceny ze sloupce `Cena (Kč)` jdou na web jen zašifrované heslem z tajného klíče `CENY_HESLO` (Settings → Secrets and variables → Actions). Na webu se odemknou ikonou 🔒, ikonou oka se dají skrýt.
+- **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
+- Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.
 
 Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m http.server -d site`
 

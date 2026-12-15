@@ -42,12 +42,8 @@ footer a { color:inherit; }
 nav { align-items:center; }
 .ikona { width:40px; height:40px; padding:0 !important; display:inline-flex; align-items:center; justify-content:center; }
 .ikona svg { width:20px; height:20px; }
-#heslo-form { display:flex; gap:6px; align-items:center; width:100%; justify-content:flex-end; }
-#heslo-form[hidden] { display:none; }
-#heslo-form input, #heslo-form button { font:inherit; padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
-#heslo-chyba { color:var(--accent); font-size:.85rem; }
 .cena { font-weight:600; }
-body.ceny-skryte .cena-hodnota { filter:blur(7px); user-select:none; }
+body.hodnota-skryta .celkem { filter:blur(7px); user-select:none; }
 .souhrn { display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:12px; margin-bottom:20px; }
 .dlazdice { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
 .dlazdice .popis { color:var(--muted); font-size:.85rem; }
