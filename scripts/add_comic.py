@@ -25,6 +25,9 @@ STOP = ("CdbID", "ISBN", "ISSN", "Nakladatel", "Vydáno", "Vydání", "Rok", "Fo
         "Série", "Edice", "Originál", "Jazyk", "Hodnocení", "Tagy", "Země", "Původní nakladatel", "Lettering")
 
 
+DEBUG = "--dry-run" in sys.argv
+
+
 def isbn_digits(s):
     return re.sub(r"[^0-9Xx]", "", str(s or "")).upper()
 
@@ -57,6 +60,9 @@ def title_of(raw):
 def find_comicsdb_by_isbn(isbn):
     """Najde komiks na ComicsDB podle ISBN přes vyhledávací formulář webu."""
     home = page_text("https://comicsdb.cz/")
+    if DEBUG:
+        for f in re.findall(r"(?is)<form\b.*?</form>", home):
+            print("   FORM:", re.sub(r"\s+", " ", f)[:600])
     for form in re.findall(r"(?is)<form\b[^>]*>.*?</form>", home):
         action = re.search(r'action="([^"]*)"', form)
         name = re.search(r'<input[^>]+type="(?:search|text)"[^>]*name="([^"]+)"', form) or \
@@ -128,6 +134,9 @@ def main():
         rec = parse_page(url, raw)
         if args.dry_run:
             print(rec)
+            lines = page_lines(raw)
+            i = next((n for n, l in enumerate(lines) if l.startswith("CdbID") or "Počet stran" in l), 0)
+            print("   ŘÁDKY:", " | ".join(lines[max(0, i - 60):i + 40]))
             continue
 
         # Už v katalogu? Pak jen zvýšit počet výtisků.
