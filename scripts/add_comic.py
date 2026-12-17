@@ -189,7 +189,8 @@ def main():
         dup = None
         for r in range(2, last + 1):
             same_link = str(ws.cell(r, hdr["Odkaz"]).value or "").rstrip("/") == url.rstrip("/")
-            same_isbn = rec["ISBN"] and isbn_digits(ws.cell(r, hdr["ISBN"]).value) == isbn_digits(rec["ISBN"])
+            # ISBN bez číslic (např. „-“ u časopisů) se za shodu nepočítá.
+            same_isbn = bool(isbn_digits(rec["ISBN"])) and isbn_digits(ws.cell(r, hdr["ISBN"]).value) == isbn_digits(rec["ISBN"])
             if same_link or same_isbn:
                 dup = r
                 break
