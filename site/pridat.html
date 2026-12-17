@@ -14,12 +14,13 @@
 <main class="pridat">
   <h2>Přidat komiks</h2>
   <p class="meta">Vložte odkaz na komiks z <a href="https://comicsdb.cz" target="_blank" rel="noopener">ComicsDB</a>
-    nebo z <a href="https://www.obchod.crew.cz" target="_blank" rel="noopener">obchodu CREW</a>, případně ISBN.
+    nebo z <a href="https://www.obchod.crew.cz" target="_blank" rel="noopener">obchodu CREW</a>, případně ISBN,
+    nebo jen nahrajte fotku obálky.
     Víc komiksů najednou dejte každý na nový řádek. Název, autory, nakladatele, rok, žánr, cenu, počet stran i obálku doplním sám.
     Pokud komiks v katalogu už je, zvýší se mu počet výtisků.</p>
 
   <div id="zona" class="zona" tabindex="0">
-    <strong>Sem přetáhněte odkaz, nebo fotku čárového kódu (ISBN) či obálky</strong>
+    <strong>Sem přetáhněte odkaz, nebo fotku obálky či čárového kódu (ISBN)</strong>
     <span class="meta">nebo klikněte a vyberte fotku</span>
     <input id="soubor" type="file" accept="image/*" capture="environment" hidden>
   </div>
@@ -29,6 +30,8 @@
   <textarea id="vstup" rows="6" placeholder="https://comicsdb.cz/comics/…&#10;978-80-…"></textarea>
   <button id="odeslat" class="hlavni">Přidat do katalogu</button>
   <p class="meta">Otevře se GitHub s předvyplněným požadavkem, stačí kliknout na <b>Create</b> / <b>Submit new issue</b>.
+    U fotky obálky ji tam ještě vložte (Ctrl+V nebo přetažením). Komiks poznám podle čárového kódu, nápisů na obálce
+    a porovnání s obálkami na ComicsDB; když si nebudu jistý, napíšu nejpodobnější kandidáty.
     Přidávat může jen majitel katalogu. Do pár minut se komiks objeví v katalogu i v Excelu a dostanete odpověď s výsledkem.</p>
 </main>
 <script src="pridat.js"></script>

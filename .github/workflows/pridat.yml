@@ -1,6 +1,6 @@
 name: Přidat komiks
 
-# Majitel založí issue „Přidat komiks“ (tlačítko na webu) s odkazy nebo ISBN.
+# Majitel založí issue „Přidat komiks“ (tlačítko na webu) s odkazy, ISBN nebo fotkami obálek.
 # Komiksy se zapíší do Excelu, doplní se údaje z webu a issue se zavře s výsledkem.
 on:
   issues:
@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       vstup:
-        description: "Odkazy (ComicsDB / obchod CREW) nebo ISBN, oddělené mezerou"
+        description: "Odkazy (ComicsDB / obchod CREW), ISBN nebo odkazy na fotky obálek, oddělené mezerou"
         required: true
       zkouska:
         description: "Jen vypsat nalezené údaje, nic neukládat"
@@ -33,11 +33,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install openpyxl
+      - name: Nástroje na rozpoznání obálky (OCR, čárové kódy)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-ces libzbar0 > /dev/null
+          pip install openpyxl opencv-python-headless pytesseract pyzbar numpy
       - name: Přidat do Excelu
         env:
           VSTUP: ${{ github.event.issue.body || inputs.vstup }}
           ZKOUSKA: ${{ inputs.zkouska && '--dry-run' || '' }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           printf '%s\n' "$VSTUP" | tr ' ' '\n' > vstup.txt
           python scripts/add_comic.py vstup.txt --report vysledek.md $ZKOUSKA

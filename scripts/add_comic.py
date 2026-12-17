@@ -1,6 +1,7 @@
-"""Přidá komiksy do data/katalog.xlsx podle odkazu (ComicsDB / obchod CREW) nebo ISBN.
+"""Přidá komiksy do data/katalog.xlsx podle odkazu (ComicsDB / obchod CREW), ISBN nebo fotky obálky.
 
-Vstup: text s odkazy nebo ISBN (jeden na řádek), ze souboru nebo stdin.
+Vstup: text s odkazy, ISBN nebo obrázky vloženými do GitHub issue (jeden na řádek), ze souboru nebo stdin.
+Fotky obálek rozpoznává scripts/cover_lookup.py (čárový kód, text na obálce, porovnání obálek).
 Údaje, které tento skript nenajde (žánr, cena, stran, obálka), doplní potom scripts/fetch_details.py.
 
 Použití: python scripts/add_comic.py vstup.txt [--dry-run] [--report vysledek.md]
@@ -17,6 +18,9 @@ import openpyxl
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from fetch_details import SRC, UA, page_lines, page_text  # noqa: E402
+
+IMG_RE = re.compile(r"https://(?:github\.com/user-attachments/assets/[0-9a-f-]+|"
+                    r"(?:private-)?user-images\.githubusercontent\.com/[^\s)\"'>]+)")
 
 URL_RE = re.compile(r"https?://(?:www\.)?(?:comicsdb\.cz/comics/\d+[^\s)>\]]*|obchod\.crew\.cz/detail/[^\s)>\]]+)")
 ISBN_RE = re.compile(r"\b(?:97[89][-\s]?)?(?:\d[-\s]?){9}[\dXx]\b")
@@ -93,6 +97,24 @@ def find_comicsdb_by_isbn(isbn):
     return None
 
 
+def identify_photo(img_url):
+    """Stáhne fotku z issue a pozná komiks. Vrací (url nebo None, popis)."""
+    import os
+
+    import cover_lookup
+
+    cover_lookup.DEBUG = DEBUG
+    try:
+        try:
+            data = cover_lookup.download(img_url)
+        except Exception:
+            data = cover_lookup.download(img_url, os.environ.get("GH_TOKEN"))  # soukromé přílohy
+        img = cover_lookup.load_image(data)
+    except Exception as e:
+        return None, f"nejde stáhnout ({e})"
+    return cover_lookup.identify(img, find_comicsdb_by_isbn)
+
+
 def parse_page(url, raw):
     lines = page_lines(raw)
     crew = "crew.cz" in url
@@ -129,7 +151,8 @@ def main():
     args = ap.parse_args()
     text = open(args.vstup, encoding="utf-8").read() if args.vstup else sys.stdin.read()
 
-    entries = URL_RE.findall(text) + [m for m in ISBN_RE.findall(re.sub(URL_RE, " ", text))]
+    images = list(dict.fromkeys(IMG_RE.findall(text)))
+    entries = URL_RE.findall(text) + ISBN_RE.findall(re.sub(r"https?://\S+", " ", text)) + images
     wb = openpyxl.load_workbook(SRC)
     ws = wb["Katalog"]
     hdr = {c.value: c.column for c in ws[1] if c.value}
@@ -138,7 +161,13 @@ def main():
 
     for entry in entries:
         url = entry
-        if not entry.startswith("http"):
+        if entry in images:
+            url, how = identify_photo(entry)
+            if not url:
+                report.append(f"- ❌ Fotka {images.index(entry) + 1}: {how}. Pošlete prosím odkaz nebo ISBN.")
+                continue
+            report.append(f"- 📷 Fotka {images.index(entry) + 1} rozpoznána {how}: {url}")
+        elif not entry.startswith("http"):
             url = find_comicsdb_by_isbn(entry)
             if not url:
                 report.append(f"- ❌ ISBN **{entry}**: na ComicsDB jsem ho nenašel. Pošlete prosím odkaz.")
@@ -180,7 +209,7 @@ def main():
         report.append(f"- ✅ **{rec['Název (ComicsDB)']}** ({rec['Nakladatel (ComicsDB)'] or '?'}, {rec['Rok (ComicsDB)'] or '?'}) přidán: {url}")
 
     if not entries:
-        report.append("- ❌ Nenašel jsem žádný odkaz na ComicsDB / obchod CREW ani ISBN.")
+        report.append("- ❌ Nenašel jsem žádný odkaz na ComicsDB / obchod CREW, ISBN ani fotku obálky.")
     if not args.dry_run:
         ws.auto_filter.ref = f"A1:{ws.cell(1, ws.max_column).column_letter}{last}"
         wb.save(SRC)
