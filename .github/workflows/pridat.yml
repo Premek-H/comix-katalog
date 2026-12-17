@@ -26,7 +26,11 @@ concurrency:
 jobs:
   pridat:
     # Přidávat smí jen majitel repozitáře.
-    if: github.event_name == 'workflow_dispatch' || (startsWith(github.event.issue.title, 'Přidat') && github.event.issue.user.login == github.repository_owner)
+    # Požadavek z webu má v textu skrytou značku <!-- pridat-komiks -->, takže funguje i po přejmenování issue.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.issue.user.login == github.repository_owner &&
+       (startsWith(github.event.issue.title, 'Přidat') || contains(github.event.issue.body, 'pridat-komiks')))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

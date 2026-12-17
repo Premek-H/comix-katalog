@@ -97,6 +97,8 @@ $("#odeslat").addEventListener("click", async () => {
     body += (body ? "\n" : "") + "<!-- Sem vložte fotku obálky (Ctrl+V), nebo ji sem přetáhněte. Víc fotek = víc komiksů. -->\n";
     try { doSchranky = fotkuDoSchranky(); } catch (e) { /* bez schránky */ }
   }
+  // Značka, podle které workflow pozná požadavek, i když se název issue přepíše (např. na název komiksu).
+  body += (body.endsWith("\n") || !body ? "" : "\n") + "<!-- pridat-komiks -->";
   const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   window.open(url, "_blank", "noopener");
   const schranka = await doSchranky;
