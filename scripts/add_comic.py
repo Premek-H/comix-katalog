@@ -152,12 +152,15 @@ def main():
     text = open(args.vstup, encoding="utf-8").read() if args.vstup else sys.stdin.read()
 
     images = list(dict.fromkeys(IMG_RE.findall(text)))
-    entries = URL_RE.findall(text) + ISBN_RE.findall(re.sub(r"https?://\S+", " ", text)) + images
+    # Bez obrázků a odkazů (jinak by se za ISBN považovala čísla z popisku obrázku, např. alt="cover_image 1785157874").
+    plain = re.sub(r"https?://\S+", " ", re.sub(r"(?s)<img\b.*?>|!\[[^\]]*\]\([^)]*\)|<!--.*?-->", " ", text))
+    entries = URL_RE.findall(text) + ISBN_RE.findall(plain) + images
     wb = openpyxl.load_workbook(SRC)
     ws = wb["Katalog"]
     hdr = {c.value: c.column for c in ws[1] if c.value}
     last = max(r for r in range(1, ws.max_row + 1) if ws.cell(r, hdr["Název (ComicsDB)"]).value)
     report = []
+    touched = set()  # řádky zpracované v tomto požadavku
 
     for entry in entries:
         url = entry
@@ -194,7 +197,11 @@ def main():
             if same_link or same_isbn:
                 dup = r
                 break
+        if dup and dup in touched and entry in images:
+            report.append(f"- ↩️ Fotka {images.index(entry) + 1} je stejný komiks jako výš, nepřidávám ho podruhé.")
+            continue
         if dup:
+            touched.add(dup)
             cnt = int(ws.cell(dup, hdr["Počet výtisků"]).value or 1) + 1
             ws.cell(dup, hdr["Počet výtisků"], cnt)
             report.append(f"- ➕ **{ws.cell(dup, hdr['Název (ComicsDB)']).value}** už v katalogu byl, počet výtisků je teď {cnt}.")
@@ -203,6 +210,7 @@ def main():
         last += 1
         for col in range(1, ws.max_column + 1):
             ws.cell(last, col)._style = copy.copy(ws.cell(last - 1, col)._style)
+        touched.add(last)
         rec.update({"Stav": "přidáno", "Počet výtisků": 1})
         for k, v in rec.items():
             if k in hdr and v:
