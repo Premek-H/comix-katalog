@@ -9,11 +9,41 @@ function pridejRadek(text) {
   v.value = radky.join("\n") + "\n";
 }
 
+// Fotka obálky bez čárového kódu: pošle se do GitHub issue a komiks pozná workflow
+// (text na obálce + porovnání s obálkami na ComicsDB).
+let fotka = null;
+let fotkaPng = null;
+
+function pouzitObalku(file, duvod) {
+  fotka = file;
+  fotkaPng = zmensitNaPng(file);
+  $("#stav").textContent = `${duvod ? duvod + " " : ""}Komiks poznám podle obálky: klikněte na „Přidat do katalogu“ a na GitHubu fotku vložte do textu (Ctrl+V), nebo ji tam přetáhněte.`;
+}
+
+// Zmenšená fotka jako PNG do schránky, aby na GitHubu stačilo Ctrl+V (max. 1600 px, limit příloh je 10 MB).
+function zmensitNaPng(file) {
+  return createImageBitmap(file).then((bmp) => {
+    const s = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * s);
+    c.height = Math.round(bmp.height * s);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise((ok) => c.toBlob(ok, "image/png"));
+  });
+}
+
+// Volá se hned v kliknutí a před otevřením GitHubu (bez await předem), jinak to prohlížeč nepovolí.
+function fotkuDoSchranky() {
+  if (!navigator.clipboard?.write || !window.ClipboardItem || !fotkaPng) return Promise.resolve(false);
+  return navigator.clipboard.write([new ClipboardItem({ "image/png": fotkaPng })]).then(() => true, () => false);
+}
+
 async function precistKod(file) {
   $("#nahled").src = URL.createObjectURL(file);
   $("#nahled").hidden = false;
+  fotka = fotkaPng = null;
   if (!("BarcodeDetector" in window)) {
-    $("#stav").textContent = "Tento prohlížeč neumí číst čárové kódy z fotky (umí to Chrome a Edge, hlavně na Androidu). Opište prosím ISBN nebo vložte odkaz.";
+    pouzitObalku(file, "");
     return;
   }
   try {
@@ -24,10 +54,10 @@ async function precistKod(file) {
       pridejRadek(isbn);
       $("#stav").textContent = `Načteno ISBN ${isbn}.`;
     } else {
-      $("#stav").textContent = "Na fotce jsem nenašel čárový kód s ISBN. Z obálky samotné komiks spolehlivě nepoznám, vložte prosím odkaz nebo ISBN.";
+      pouzitObalku(file, "Na fotce není čárový kód s ISBN.");
     }
   } catch (e) {
-    $("#stav").textContent = "Čárový kód se nepodařilo přečíst: " + e.message;
+    pouzitObalku(file, "");
   }
 }
 
@@ -52,15 +82,27 @@ document.addEventListener("paste", (e) => {
   if (file) precistKod(file);
 });
 
-$("#odeslat").addEventListener("click", () => {
+$("#odeslat").addEventListener("click", async () => {
   const radky = $("#vstup").value.split("\n").map((r) => r.trim()).filter(Boolean);
   const platne = radky.filter((r) => /^https?:\/\/(www\.)?(comicsdb\.cz\/comics\/|obchod\.crew\.cz\/detail\/)/.test(r) || r.match(ISBN_RE));
-  if (!platne.length) {
-    $("#stav").textContent = "Vložte aspoň jeden odkaz na ComicsDB / obchod CREW nebo ISBN.";
+  if (!platne.length && !fotka) {
+    $("#stav").textContent = "Vložte aspoň jeden odkaz na ComicsDB / obchod CREW, ISBN, nebo fotku obálky.";
     return;
   }
-  const title = platne.length === 1 ? "Přidat komiks" : `Přidat komiksy (${platne.length})`;
-  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(platne.join("\n"))}`;
+  const pocet = platne.length + (fotka ? 1 : 0);
+  const title = pocet === 1 ? "Přidat komiks" : `Přidat komiksy (${pocet})`;
+  let body = platne.join("\n");
+  let doSchranky = Promise.resolve(false);
+  if (fotka) {
+    body += (body ? "\n" : "") + "<!-- Sem vložte fotku obálky (Ctrl+V), nebo ji sem přetáhněte. Víc fotek = víc komiksů. -->\n";
+    try { doSchranky = fotkuDoSchranky(); } catch (e) { /* bez schránky */ }
+  }
+  const url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
   window.open(url, "_blank", "noopener");
-  $("#stav").textContent = "Na GitHubu klikněte na „Create“. Výsledek uvidíte v odpovědi na GitHubu a za pár minut v katalogu.";
+  const schranka = await doSchranky;
+  $("#stav").textContent = !fotka
+    ? "Na GitHubu klikněte na „Create“. Výsledek uvidíte v odpovědi na GitHubu a za pár minut v katalogu."
+    : schranka
+      ? "Fotka je ve schránce: na GitHubu klikněte do textu, dejte Ctrl+V, počkejte na nahrání a klikněte na „Create“."
+      : "Na GitHubu přetáhněte fotku do textu (nebo klikněte na „Paste, drop, or click to add files“), počkejte na nahrání a klikněte na „Create“.";
 });

@@ -43,5 +43,6 @@ Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m
 
 1. ✅ Repozitář a data
 2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
-3. ✅ Okno „Přidat komiks“ (`site/pridat.html`): odkaz na ComicsDB / obchod CREW, ISBN nebo fotka čárového kódu → issue „Přidat komiks“ → workflow `pridat.yml` zapíše řádek do Excelu, doplní údaje z webu a issue zavře (jen majitel repozitáře)
+3. ✅ Okno „Přidat komiks“ (`site/pridat.html`): odkaz na ComicsDB / obchod CREW, ISBN, fotka čárového kódu nebo fotka obálky → issue „Přidat komiks“ → workflow `pridat.yml` zapíše řádek do Excelu, doplní údaje z webu a issue zavře (jen majitel repozitáře)
+   - **Fotka obálky**: fotka se vloží do issue (web ji dá do schránky, na GitHubu stačí Ctrl+V). Workflow ji rozpozná v `scripts/cover_lookup.py`: čárový kód (ISBN), jinak text na obálce (OCR tesseract) → hledání na ComicsDB → porovnání obálek kandidátů s fotkou. Když shoda není jednoznačná, odpověď v issue vypíše nejpodobnější kandidáty. Ladění: `python scripts/cover_lookup.py fotka.jpg --debug`.
 4. ✅ PDF katalog: `scripts/build_pdf.py` vytvoří při každém nasazení `katalog.pdf` (vše) a `na-prodej.pdf` (kusy navíc) s obálkami
