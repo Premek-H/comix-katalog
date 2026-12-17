@@ -1,6 +1,10 @@
 """Doplní prázdné sloupce Žánr, Cena (Kč), Stran a Tržní cena (Kč) v data/katalog.xlsx ze stránek ComicsDB
 nebo obchodu CREW (sloupec Odkaz).
 
+Když stránka žánr neuvádí (typicky nové svazky v obchodě CREW), zkusí se žánr najít:
+  1) na ComicsDB podle ISBN,
+  2) u jiného svazku stejného příběhu v katalogu (např. „Raven 3“ převezme žánr od „Raven 1-2“).
+
 Přepisuje jen prázdné buňky. Použití: python scripts/fetch_details.py [--limit N] [--debug]
 """
 import argparse
@@ -40,7 +44,35 @@ CREW_MAP = {
     "superhrdinové": ["superhrdinský"],
     "erotické": ["erotický"],
     "pro děti": ["dětský"],
+    "krimi": ["detektivka"],
+    "thriller": ["thriller"],
+    "válečné": ["válečný"],
+    "western": ["western"],
+    "romantické": ["romantický"],
 }
+
+
+def story_key(title):
+    """Klíč příběhu bez čísla svazku: „Modrá CREW 42: Raven 1-2“ → „modrá crew raven“,
+    „Okko 3 a 4 – Cyklus země“ → „okko“."""
+    t = str(title or "")
+    m = re.match(r"^([^:]*?)\s*#?\d+\s*:\s*(.*)$", t)  # „Modrá CREW 42: Raven 1-2“ → edice + příběh
+    if m:
+        t = m.group(1) + " " + m.group(2)
+    t = re.split(r"(?:#|\b)\d", t, maxsplit=1)[0]
+    t = re.sub(r"[^\w]+", " ", t.lower()).strip()
+    return t if len(t) >= 3 else None
+
+
+def genres_from_comicsdb_isbn(isbn):
+    """Žánr z ComicsDB, když ho stránka obchodu nemá – najde komiks podle ISBN."""
+    if not isbn:
+        return None, None
+    from add_comic import find_comicsdb_by_isbn  # až tady, add_comic importuje tento modul
+    url = find_comicsdb_by_isbn(str(isbn))
+    if not url:
+        return None, None
+    return genres_from_html(page_text(url)), url
 
 
 def genres_from_html(raw, crew=False):
@@ -142,6 +174,13 @@ def main():
     col_pages, col_market = hdr["Stran"], hdr["Tržní cena (Kč)"]
     empty = lambda r, c: ws.cell(r, c).value in (None, "")
 
+    # žánry podle příběhu z řádků, které už žánr mají (pro svazky, u kterých web žánr neuvádí)
+    story_genres = {}
+    for r in range(2, ws.max_row + 1):
+        key = story_key(ws.cell(r, col_title).value)
+        if key and not empty(r, col_genre):
+            story_genres.setdefault(key, ws.cell(r, col_genre).value)
+
     done = missing = errors = 0
     for r in range(2, ws.max_row + 1):
         url = ws.cell(r, col_link).value
@@ -157,6 +196,18 @@ def main():
         try:
             raw = page_text(str(url).strip())
             genres = genres_from_html(raw, crew) if empty(r, col_genre) else None
+            source = ""
+            if empty(r, col_genre) and not genres and crew:
+                try:
+                    genres, cdb = genres_from_comicsdb_isbn(ws.cell(r, hdr["ISBN"]).value)
+                    source = f" (žánr z ComicsDB {cdb})" if genres else ""
+                except Exception as e:
+                    print(f"       ř.{r} hledání na ComicsDB podle ISBN selhalo: {e}")
+            if empty(r, col_genre) and not genres:
+                key = story_key(title)
+                if key in story_genres:
+                    genres = [g.strip() for g in story_genres[key].split(",")]
+                    source = f" (žánr podle jiného svazku „{key}“)"
             price, pages, market = details(raw, crew)
             if args.debug:
                 lines = page_lines(raw)
@@ -171,7 +222,10 @@ def main():
         got = []
         if genres:
             ws.cell(r, col_genre, ", ".join(genres))
-            got.append(", ".join(genres))
+            got.append(", ".join(genres) + source)
+            key = story_key(title)
+            if key:
+                story_genres.setdefault(key, ", ".join(genres))
         if price and empty(r, col_price):
             ws.cell(r, col_price, price)
             got.append(f"{price} Kč")
