@@ -9,6 +9,7 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "katalog.xlsx"
+SERIE = ROOT / "data" / "serie.json"  # díly sérií podle ComicsDB (scripts/fetch_series.py)
 OUT = ROOT / "site" / "data.json"
 
 COLUMNS = {
@@ -63,6 +64,37 @@ def to_int(value, default):
         return default
 
 
+def chybejici(items):
+    """Chybějící čísla po sériích: mezery v mém číslování a díly, které podle ComicsDB vyšly a nemám.
+
+    Série, kde mám aspoň dvě čísla nebo první díl, jsou „sbírané“ (sbiram=True);
+    u ostatních (jeden díl ze středu série) se chybějící díly jen informativně vypíšou zvlášť.
+    """
+    known = json.loads(SERIE.read_text(encoding="utf-8")) if SERIE.exists() else {}
+    by_series = defaultdict(set)
+    for it in items:
+        if it["serie"] and it["cisla"]:
+            by_series[it["serie"]].update(it["cisla"])
+    out = []
+    for serie, nums in sorted(by_series.items()):
+        info = known.get(serie) or {}
+        dily = {int(n): v for n, v in (info.get("dily") or {}).items()}
+        last = max(nums)
+        missing = (set(range(1, last + 1)) | set(dily)) - nums
+        if not missing:
+            continue
+        out.append({
+            "serie": serie,
+            "mam": sorted(nums),
+            "chybi": [{"cislo": n, "nazev": dily.get(n, {}).get("nazev"), "odkaz": dily.get(n, {}).get("odkaz"),
+                       "dalsi": n > last} for n in sorted(missing)],
+            "vyslo": len(dily) or None,
+            "odkaz": info.get("url"),
+            "sbiram": len(nums) >= 2 or bool(nums & {0, 1}),
+        })
+    return out
+
+
 def main():
     ws = openpyxl.load_workbook(SRC, read_only=True, data_only=True).worksheets[0]
     rows = ws.iter_rows(values_only=True)
@@ -94,24 +126,13 @@ def main():
         rec["autori"] = sorted({a.strip() for a in re.split(r",(?![^()]*\))", f"{rec.get('scenar', '')},{rec.get('kresba', '')}") if a.strip()})
         items.append(rec)
 
-    by_series = defaultdict(set)
-    for it in items:
-        if it["serie"] and it["cisla"]:
-            by_series[it["serie"]].update(it["cisla"])
-    missing_issues = []
-    for serie, nums in sorted(by_series.items()):
-        if len(nums) < 2:
-            continue  # jeden díl nestačí k odhadu, co chybí
-        gaps = sorted(set(range(1, max(nums) + 1)) - nums)
-        if gaps:
-            missing_issues.append({"serie": serie, "mam": sorted(nums), "chybi": gaps})
-
+    missing_issues = chybejici(items)
     out = {"komiksy": items, "chybejici": missing_issues}
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
     priced = sum(1 for it in items if it["cena"] or it["trzni"])
-    print(f"{len(items)} komiksů, {len(missing_issues)} sérií s mezerami, {priced} s cenou -> {OUT.relative_to(ROOT)}")
+    print(f"{len(items)} komiksů, {len(missing_issues)} sérií s chybějícími čísly, {priced} s cenou -> {OUT.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

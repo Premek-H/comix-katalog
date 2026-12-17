@@ -1,0 +1,43 @@
+name: Zjistit díly sérií
+
+# Načte z ComicsDB, které díly sérií v katalogu vyšly (data/serie.json).
+# Web pak u chybějících čísel ukáže i díly vydané po posledním vlastněném.
+on:
+  workflow_dispatch:
+    inputs:
+      serie:
+        description: "Jen jedna série (prázdné = všechny)"
+        default: ""
+      debug:
+        description: "Vypsat do logu odkazy nalezené na stránce série"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 5 * * 1"  # každé pondělí ráno, ať se objeví nově vydané díly
+
+permissions:
+  contents: write
+
+concurrency:
+  group: katalog-excel
+  cancel-in-progress: false
+
+jobs:
+  serie:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - run: python scripts/build.py
+      - env:
+          SERIE: ${{ inputs.serie }}
+        run: python scripts/fetch_series.py ${SERIE:+--serie "$SERIE"} ${{ inputs.debug && '--debug' || '' }}
+      - name: Uložit díly sérií
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add data/serie.json
+          git diff --cached --quiet || (git commit -m "Díly sérií z ComicsDB" && git push)

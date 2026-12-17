@@ -30,7 +30,8 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 
 Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scripts/build.py` převede Excel na `site/data.json`) a běží na **https://premek-h.github.io/comix-katalog/**.
 
-- **Chybějící čísla** se odhadují z názvů (`Série #3`, `Série 3: …`) u sérií, kde je aspoň 2 díly.
+- **Chybějící čísla**: po sériích (podle názvů `Série #3`, `Série 3: …` nebo sloupců Série/Číslo) ukazuje mezery v číslování a díly, které podle ComicsDB vyšly po mém posledním. Čísla vedou na stránku dílu na ComicsDB. Série, ze kterých mám jen jeden díl ze středu, jsou zvlášť ve sbaleném seznamu. Stejný přehled je na konci `katalog.pdf` a samostatně v `chybejici.pdf`.
+- Akce **Zjistit díly sérií** (Actions, spouští se i sama každé pondělí) načte z ComicsDB seznam vydaných dílů každé série do `data/serie.json`.
 - **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
 
@@ -44,4 +45,4 @@ Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m
 1. ✅ Repozitář a data
 2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
 3. ✅ Okno „Přidat komiks“ (`site/pridat.html`): odkaz na ComicsDB / obchod CREW, ISBN nebo fotka čárového kódu → issue „Přidat komiks“ → workflow `pridat.yml` zapíše řádek do Excelu, doplní údaje z webu a issue zavře (jen majitel repozitáře)
-4. ✅ PDF katalog: `scripts/build_pdf.py` vytvoří při každém nasazení `katalog.pdf` (vše) a `na-prodej.pdf` (kusy navíc) s obálkami
+4. ✅ PDF katalog: `scripts/build_pdf.py` vytvoří při každém nasazení `katalog.pdf` (vše), `na-prodej.pdf` (kusy navíc) s obálkami a `chybejici.pdf` (chybějící čísla sérií)
