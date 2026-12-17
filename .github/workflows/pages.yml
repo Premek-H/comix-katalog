@@ -5,7 +5,7 @@ on:
     branches: [main]
   workflow_dispatch:
   workflow_run:
-    workflows: ["Doplnit údaje z webu", "Přidat komiks"]
+    workflows: ["Doplnit údaje z webu", "Přidat komiks", "Zjistit díly sérií"]
     types: [completed]
 
 permissions:

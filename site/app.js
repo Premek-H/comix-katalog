@@ -52,6 +52,55 @@ function renderHodnota() {
     </table>` : `<p class="prazdne">Zatím žádné ceny.</p>`}`;
 }
 
+// [1,2,3,5,7,8] → "1–3, 5, 7, 8"
+function rozsahy(nums) {
+  const out = [];
+  for (let i = 0; i < nums.length; i++) {
+    let j = i;
+    while (j + 1 < nums.length && nums[j + 1] === nums[j] + 1) j++;
+    out.push(j - i >= 2 ? `${nums[i]}–${nums[j]}` : nums.slice(i, j + 1).join(", "));
+    i = j;
+  }
+  return out.join(", ");
+}
+
+function cisloChybi(c) {
+  const text = esc(c.cislo);
+  const title = esc(c.nazev || `${c.cislo}. díl`) + (c.dalsi ? " (vyšlo po mém posledním dílu)" : "");
+  const cls = `cislo-chybi${c.dalsi ? " dalsi" : ""}`;
+  return c.odkaz
+    ? `<a class="${cls}" href="${esc(safeUrl(c.odkaz))}" target="_blank" rel="noopener" title="${title}">${text}</a>`
+    : `<span class="${cls}" title="${title}">${text}</span>`;
+}
+
+function serieKarta(s) {
+  const nazev = s.odkaz ? `<a href="${esc(safeUrl(s.odkaz))}" target="_blank" rel="noopener">${esc(s.serie)}</a>` : esc(s.serie);
+  const stav = s.vyslo ? `mám ${s.mam.length} z ${s.vyslo}` : `mám ${s.mam.length}`;
+  return `<div class="serie"><h3>${nazev} <span class="meta">· ${stav}</span></h3>
+    <div class="cisla">Chybí: ${s.chybi.length > 20
+      ? `<span class="chybi">${rozsahy(s.chybi.map((c) => c.cislo))}</span>`
+      : s.chybi.map(cisloChybi).join("")}</div>
+    <span class="meta">Mám: ${rozsahy(s.mam)}</span></div>`;
+}
+
+function renderChybi() {
+  const sbiram = data.chybejici.filter((s) => s.sbiram);
+  const jednotlive = data.chybejici.filter((s) => !s.sbiram);
+  const dilu = sbiram.reduce((n, s) => n + s.chybi.length, 0);
+  const comicsdb = data.chybejici.some((s) => s.vyslo);
+  $("#chybi").innerHTML = (sbiram.length
+    ? `<p class="meta">${dilu} ${dilu === 1 ? "chybějící díl" : dilu < 5 ? "chybějící díly" : "chybějících dílů"} v ${sbiram.length} ${sbiram.length === 1 ? "sérii" : "sériích"}. Čísla vedou na ComicsDB,
+        <span class="cislo-chybi dalsi">čárkovaná</span> vyšla po mém posledním dílu.
+        <a href="chybejici.pdf" target="_blank">PDF seznam</a></p>
+       ${comicsdb ? "" : `<p class="meta">Zatím jen mezery v číslování. Díly vydané po posledním vlastněném doplní akce „Zjistit díly sérií“ z ComicsDB.</p>`}
+       <div class="serie-mrizka">${sbiram.map(serieKarta).join("")}</div>`
+    : `<p class="prazdne">Žádná chybějící čísla.</p>`) +
+    (jednotlive.length
+      ? `<details class="jednotlive"><summary>Série, ze kterých mám jen jeden díl (${jednotlive.length})</summary>
+          <div class="serie-mrizka">${jednotlive.map(serieKarta).join("")}</div></details>`
+      : "");
+}
+
 function opravaUrl(k) {
   const title = `Oprava: ${k.nazev}`;
   const body = [
@@ -134,15 +183,7 @@ function render() {
   $("#hodnota").hidden = !hodnota;
   $("#filtry").style.display = chybi || hodnota ? "none" : "";
   if (hodnota) return renderHodnota();
-  if (chybi) {
-    $("#chybi").innerHTML = data.chybejici.length
-      ? `<p class="meta">Mezery v číslování sérií, kde mám aspoň dva díly (podle názvů v katalogu).</p>` +
-        data.chybejici.map((s) => `<div class="serie"><h3>${esc(s.serie)}</h3>
-          Chybí: <span class="chybi">${s.chybi.join(", ")}</span><br>
-          <span class="meta">Mám: ${s.mam.join(", ")}</span></div>`).join("")
-      : `<p class="prazdne">Žádná chybějící čísla.</p>`;
-    return;
-  }
+  if (chybi) return renderChybi();
   const list = filtrovane();
   const kusu = list.reduce((n, k) => n + k.pocet, 0);
   $("#pocet").innerHTML = tab === "prodej"

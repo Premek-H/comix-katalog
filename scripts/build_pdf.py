@@ -1,4 +1,5 @@
-"""Vytvoří PDF katalogy ze site/data.json: site/katalog.pdf (vše) a site/na-prodej.pdf (kusy navíc).
+"""Vytvoří PDF katalogy ze site/data.json: site/katalog.pdf (vše, na konci chybějící čísla),
+site/na-prodej.pdf (kusy navíc) a site/chybejici.pdf (chybějící čísla sérií).
 
 Obálky stahuje z webu a ukládá do složky .covers (cache). Spouští se po scripts/build.py.
 Použití: python scripts/build_pdf.py [--bez-obalek]
@@ -128,7 +129,61 @@ def item_text(k, styles, prodej):
     return Paragraph("<br/>".join(lines), styles["item"])
 
 
-def build(items, out, title, subtitle, prodej, offline):
+def rozsahy(nums):
+    """[1, 2, 3, 5] → „1–3, 5“."""
+    out, i = [], 0
+    while i < len(nums):
+        j = i
+        while j + 1 < len(nums) and nums[j + 1] == nums[j] + 1:
+            j += 1
+        out.append(f"{nums[i]}–{nums[j]}" if j - i >= 2 else ", ".join(map(str, nums[i:j + 1])))
+        i = j + 1
+    return ", ".join(out)
+
+
+def souhrn_chybi(sbiram):
+    n, m = sum(len(s["chybi"]) for s in sbiram), len(sbiram)
+    dily = "chybějící díl" if n == 1 else "chybějící díly" if 1 < n < 5 else "chybějících dílů"
+    return f"{n} {dily} v {m} {'sérii' if m == 1 else 'sériích'}."
+
+
+def missing_story(chybejici, styles):
+    """Tabulky chybějících čísel: série, které sbírám, a série, ze kterých mám jen jeden díl."""
+    cell = ParagraphStyle("cell", parent=styles["item"], fontSize=8.5, leading=11)
+    head = ParagraphStyle("head", parent=cell, fontName="Sans-Bold", textColor=MUTED)
+    h2 = ParagraphStyle("h2", fontName="Sans-Bold", fontSize=14, leading=18, textColor=ACCENT, spaceBefore=4, spaceAfter=6)
+    note = ParagraphStyle("note", parent=styles["sub"], fontSize=8.5, leading=11)
+    story = []
+    groups = [("Chybějící čísla sérií", [s for s in chybejici if s["sbiram"]]),
+              ("Série, ze kterých mám jen jeden díl", [s for s in chybejici if not s["sbiram"]])]
+    for heading, series in groups:
+        if not series:
+            continue
+        story += [Paragraph(heading, h2)]
+        if heading.startswith("Chybějící"):
+            story.append(Paragraph("„Mezery“ = čísla mezi díly, které mám. „Vyšlo dál“ = díly vydané po mém posledním "
+                                   "(podle ComicsDB).", note))
+            story.append(Spacer(1, 2 * mm))
+        rows = [[Paragraph(x, head) for x in ("Série", "Mám", "Mezery", "Vyšlo dál")]]
+        for s in sorted(series, key=lambda s: cz_key(s["serie"])):
+            gaps = [c["cislo"] for c in s["chybi"] if not c["dalsi"]]
+            dalsi = [c["cislo"] for c in s["chybi"] if c["dalsi"]]
+            mam = rozsahy(s["mam"]) + (f'<br/><font color="#6b6b70">{len(s["mam"])} z {s["vyslo"]}</font>' if s.get("vyslo") else "")
+            rows.append([Paragraph(f'<font name="Sans-Bold">{escape(s["serie"])}</font>', cell), Paragraph(mam, cell),
+                         Paragraph(f'<font color="#c8102e" name="Sans-Bold">{rozsahy(gaps)}</font>', cell),
+                         Paragraph(f'<font color="#c8102e">{rozsahy(dalsi)}</font>', cell)])
+        w = A4[0] - 24 * mm
+        t = Table(rows, colWidths=[w * 0.34, w * 0.2, w * 0.23, w * 0.23], repeatRows=1)
+        t.setStyle(TableStyle([
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("LEFTPADDING", (0, 0), (-1, -1), 3), ("RIGHTPADDING", (0, 0), (-1, -1), 3),
+            ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#e3e0d8")),
+        ]))
+        story += [t, Spacer(1, 6 * mm)]
+    return story
+
+
+def build(items, out, title, subtitle, prodej, offline, extra=None):
     styles = {
         "item": ParagraphStyle("item", fontName="Sans", fontSize=8, leading=10.5),
         "h1": ParagraphStyle("h1", fontName="Sans-Bold", fontSize=26, leading=32, textColor=ACCENT),
@@ -152,14 +207,16 @@ def build(items, out, title, subtitle, prodej, offline):
     cw, ch = 27 * mm, 40 * mm
     col_w = (A4[0] - 24 * mm) / 2
     rows, row = [], []
-    for k in items:
+    for k in items or []:
         row += [cover_flowable(cover(k.get("obalka"), offline), cw, ch), item_text(k, styles, prodej)]
         if len(row) == 4:
             rows.append(row)
             row = []
     if row:
         rows.append(row + ["", ""] * ((4 - len(row)) // 2))
-    if not rows:
+    if items is None:
+        pass  # jen doplňkový obsah (extra)
+    elif not rows:
         story.append(Paragraph("Zatím tu nic není.", styles["sub"]))
     else:
         t = Table(rows, colWidths=[cw + 3 * mm, col_w - cw - 3 * mm] * 2, rowHeights=ch + 3.5 * mm)
@@ -170,8 +227,12 @@ def build(items, out, title, subtitle, prodej, offline):
             ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#e3e0d8")),
         ]))
         story.append(t)
+    if extra:
+        if items:
+            story.append(PageBreak())
+        story += extra(styles)
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
-    print(f"{out.relative_to(ROOT)}: {len(items)} položek")
+    print(f"{out.relative_to(ROOT)}: {len(items or [])} položek")
 
 
 def main():
@@ -183,11 +244,17 @@ def main():
     items = sorted(data["komiksy"], key=lambda k: cz_key(k["nazev"]))
     vytisku = sum(k["pocet"] for k in items)
     stran = sum((k.get("stran") or 0) * k["pocet"] for k in items)
+    chybejici = data.get("chybejici", [])
+    extra = (lambda styles: missing_story(chybejici, styles)) if chybejici else None
     build(items, ROOT / "site" / "katalog.pdf", "Comix katalog",
-          f"{len(items)} titulů · {vytisku} výtisků · {stran:,} stran".replace(",", "\u00a0"), False, args.bez_obalek)
+          f"{len(items)} titulů · {vytisku} výtisků · {stran:,} stran".replace(",", "\u00a0"), False, args.bez_obalek, extra)
     prodej = [k for k in items if k["pocet"] > 1]
     build(prodej, ROOT / "site" / "na-prodej.pdf", "Comix katalog – na prodej",
           f"{sum(k['pocet'] - 1 for k in prodej)} kusů na prodej. Ceny jsou původní a tržní podle ComicsDB.", True, args.bez_obalek)
+    sbiram = [s for s in chybejici if s["sbiram"]]
+    build(None, ROOT / "site" / "chybejici.pdf", "Comix katalog – chybějící čísla",
+          souhrn_chybi(sbiram), False, args.bez_obalek,
+          lambda styles: missing_story(chybejici, styles) or [Paragraph("Žádná chybějící čísla.", styles["sub"])])
 
 
 if __name__ == "__main__":
