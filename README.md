@@ -35,7 +35,7 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
 
 - **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
-- Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.
+- Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW. Když obchod CREW žánr neuvádí, hledá se komiks na ComicsDB podle ISBN, a nakonec se převezme žánr z jiného svazku stejného příběhu (např. „Raven 3“ od „Raven 1-2“).
 
 Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m http.server -d site`
 
