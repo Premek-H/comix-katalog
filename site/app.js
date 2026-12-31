@@ -165,20 +165,71 @@ function fillSelect(sel, values) {
   [...new Set(values.filter(Boolean))].sort(coll.compare).forEach((v) => sel.add(new Option(v, v)));
 }
 
-let zrusFiltry = () => {};
+const FILTRY = ["#hledat", "#nakladatel", "#serie", "#zanr", "#scenarista", "#kreslir", "#rok"];
+const zrusFiltry = () => FILTRY.forEach((s) => ($(s).value = ""));
 
 function prepni(kam) {
   tab = kam;
   document.querySelectorAll("nav button[data-tab]").forEach((x) => x.classList.toggle("active", x.dataset.tab === kam));
-  render();
+  return render();
 }
 
-// z mapy: katalog vyfiltrovaný na jednoho autora scénáře nebo kresby
-function ukazAutora(select, jmeno) {
-  zrusFiltry();
-  $(select).value = jmeno;
-  prepni("katalog");
-  window.scrollTo(0, 0);
+// --- Historie prohlížeče: záložka, filtry a výběr na mapě jsou v adrese za #, takže fungují tlačítka Zpět a Vpřed. ---
+const MAPA_VYCHOZI = { ...mapaStav };
+
+function adresa() {
+  const p = new URLSearchParams();
+  if (tab !== "katalog") p.set("zalozka", tab);
+  if (tab === "mapa") {
+    Object.entries(mapaStav).forEach(([k, v]) => v !== MAPA_VYCHOZI[k] && p.set(k, v));
+    if (SPOL.stav.min !== 2) p.set("min", SPOL.stav.min);
+    if (SPOL.stav.autor) p.set("autor", SPOL.stav.autor);
+  } else {
+    FILTRY.forEach((s) => $(s).value && p.set(s.slice(1), $(s).value));
+    if ($("#razeni").value !== "nazev") p.set("razeni", $("#razeni").value);
+  }
+  return p.size ? `#${p}` : location.pathname + location.search;
+}
+
+const posuvy = () => ({ y: window.scrollY, tabulky: [...document.querySelectorAll("#mapa .posuv")].map((t) => t.scrollTop) });
+// drobná změna (psaní do hledání, přepínače mapy): jen přepíše aktuální adresu
+const prepisAdresu = () => history.replaceState(null, "", adresa());
+
+// krok, ke kterému se jde vrátit tlačítkem Zpět
+function krok(zmena) {
+  history.replaceState(posuvy(), "");
+  zmena();
+  const a = adresa();
+  if (a !== (location.hash || location.pathname + location.search)) history.pushState(null, "", a);
+}
+
+async function obnovZAdresy(posuv) {
+  const p = new URLSearchParams(location.hash.slice(1));
+  const platna = (hodnota, moznosti, jinak) => (moznosti.includes(hodnota) ? hodnota : jinak);
+  FILTRY.forEach((s) => ($(s).value = p.get(s.slice(1)) || ""));
+  FILTRY.slice(1).forEach((s) => { if ($(s).selectedIndex < 0) $(s).value = ""; });
+  $("#razeni").value = p.get("razeni") || "nazev";
+  if ($("#razeni").selectedIndex < 0) $("#razeni").value = "nazev";
+  mapaStav.role = platna(p.get("role"), ["scenar", "kresba"], MAPA_VYCHOZI.role);
+  mapaStav.velikost = platna(p.get("velikost"), ["tituly"], MAPA_VYCHOZI.velikost);
+  mapaStav.vyrez = platna(p.get("vyrez"), ["evropa"], MAPA_VYCHOZI.vyrez);
+  mapaStav.zeme = p.get("zeme");
+  SPOL.stav.min = Number(platna(p.get("min"), ["1", "3"], "2"));
+  SPOL.stav.autor = p.get("autor");
+  if (SPOL.box) spolVykresli();
+  await prepni(platna(p.get("zalozka"), ["prodej", "chybi", "mapa", "hodnota"], "katalog"));
+  document.querySelectorAll("#mapa .posuv").forEach((t, i) => (t.scrollTop = posuv?.tabulky?.[i] ?? 0));
+  window.scrollTo(0, posuv?.y ?? 0);
+}
+
+// z mapy: katalog vyfiltrovaný na autora scénáře a/nebo kresby, např. { "#scenarista": "Hergé" }
+function ukazVKatalogu(filtry) {
+  krok(() => {
+    zrusFiltry();
+    Object.entries(filtry).forEach(([select, jmeno]) => ($(select).value = jmeno));
+    prepni("katalog");
+    window.scrollTo(0, 0);
+  });
 }
 
 async function init() {
@@ -193,16 +244,24 @@ async function init() {
   $("#zanr").hidden = !zanry.length;
   if (!zanry.length) $("#razeni").querySelector('[value="zanr"]').remove();
   [...$("#rok").options].slice(1).reverse().forEach((o) => $("#rok").add(o));
-  const filtry = ["#hledat", "#nakladatel", "#serie", "#zanr", "#scenarista", "#kreslir", "#rok"];
-  zrusFiltry = () => filtry.forEach((s) => ($(s).value = ""));
-  [...filtry, "#razeni"].forEach((s) => $(s).addEventListener("input", render));
-  $("#zrusit").addEventListener("click", () => { zrusFiltry(); render(); });
+  $("#hledat").addEventListener("input", () => { render(); prepisAdresu(); });
+  [...FILTRY.slice(1), "#razeni"].forEach((s) => $(s).addEventListener("input", () => krok(render)));
+  $("#zrusit").addEventListener("click", () => krok(() => { zrusFiltry(); render(); }));
+  $("h1 a").addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey) return; // otevření v nové kartě
+    e.preventDefault();
+    history.replaceState(posuvy(), "");
+    if (location.hash) history.pushState(null, "", location.pathname + location.search);
+    obnovZAdresy();
+  });
   $("#oko").addEventListener("click", () => {
     localStorage.setItem("comix-hodnota-skryta", document.body.classList.contains("hodnota-skryta") ? "0" : "1");
     nastavOko();
   });
-  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.addEventListener("click", () => prepni(b.dataset.tab)));
+  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.addEventListener("click", () => krok(() => prepni(b.dataset.tab))));
   nastavOko();
-  render();
+  history.scrollRestoration = "manual";
+  window.addEventListener("popstate", (e) => obnovZAdresy(e.state));
+  await obnovZAdresy(history.state);
 }
 init().catch((e) => { $("#mrizka").innerHTML = `<p class="prazdne">Nepodařilo se načíst katalog: ${esc(e.message)}</p>`; });
