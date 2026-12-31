@@ -1,4 +1,14 @@
 {
+  "Goon": [
+    {"cislo": 8, "nazev": "Dost prokletí pro všecky", "rok": 2018, "odkaz": "https://comicsdb.cz/comics/7010/goon-08-dost-prokleti-pro-vsecky"},
+    {"cislo": 9, "nazev": "Pohroma jménem svědomí", "rok": 2018, "odkaz": "https://comicsdb.cz/comics/7011/goon-09-pohroma-jmenem-svedomi"},
+    {"cislo": 10, "nazev": "Odplata nenasytné smrti", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11785/goon-10-odplata-nenasytne-smrti"},
+    {"cislo": 11, "nazev": "Deformovaná těla a záludné mysli", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11802/goon-11-deformovana-tela-a-zaludne-mysli"},
+    {"cislo": 12, "nazev": "Nářek těch, kteří nás vychovali", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11803/goon-12-narek-tech-kteri-nas-vychovali"},
+    {"cislo": 13, "nazev": "Nedostatek whisky a krve", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11804/goon-13-nedostatek-whisky-a-krve"},
+    {"cislo": 14, "nazev": "Příležitost k pomstě", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11805/goon-14-prilezitost-k-pomste"},
+    {"cislo": 15, "nazev": "Tenkrát v těžkých časech", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11806/goon-15-tenkrat-v-tezkych-casech"}
+  ],
   "Netvora": [
     {"cislo": 7, "nazev": "Pozření", "rok": 2024, "odkaz": "https://comicsdb.cz/comics/10890/netvora-07-pozreni"},
     {"cislo": 8, "nazev": "Peklo", "rok": 2025, "odkaz": "https://comicsdb.cz/comics/11714/netvora-08-peklo"},
