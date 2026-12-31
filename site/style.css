@@ -118,3 +118,21 @@ nav { flex-wrap:wrap; }
 .kompilace-seznam h3 { margin:0 0 4px; font-size:.95rem; }
 .kompilace-seznam .role { color:var(--muted); }
 .kompilace-seznam div .odkaz { text-align:left; text-decoration-color:var(--line); }
+.mrizka.s-grafem { grid-template-columns:230px minmax(0, 1fr); align-items:start; }
+@media (max-width: 760px) { .mrizka.s-grafem { grid-template-columns:minmax(0, 1fr); } .s-grafem .karta { max-width:230px; } }
+.komp { --pise:#257de0; --kresli:#f47230; --tyz:#00b894; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+@media (prefers-color-scheme: dark) { .komp { --pise:#338ced; --kresli:#e76624; --tyz:#00a888; } }
+.komp h2 { margin:0 0 8px; font-size:1.05rem; }
+.komp .pise { --r:var(--pise); } .komp .kresli { --r:var(--kresli); } .komp .tyz { --r:var(--tyz); }
+.komp-legenda { display:flex; flex-wrap:wrap; gap:6px 18px; font-size:.85rem; margin-bottom:8px; }
+.komp-legenda i { display:inline-block; width:22px; height:3px; border-radius:2px; margin-right:7px; vertical-align:middle; background:var(--r); }
+.komp-ram svg { display:block; }
+.komp-ram text { font-size:13px; fill:var(--text); dominant-baseline:central; }
+.komp-ram path { fill:none; stroke:var(--r); stroke-width:2; stroke-opacity:.8; pointer-events:none; }
+.komp-ram rect { fill:transparent; }
+.komp-ram circle { fill:var(--r); }
+.komp-ram .koren { fill:var(--accent); }
+.komp-autor { cursor:pointer; outline:none; }
+.komp-ram svg:has(.komp-autor:is(:hover, :focus-visible)) .komp-autor:not(:hover, :focus-visible) { opacity:.25; }
+.komp-autor:is(:hover, :focus-visible) path { stroke-width:3.5; stroke-opacity:1; }
+.komp-autor:is(:hover, :focus-visible) text { text-decoration:underline; }
