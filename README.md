@@ -32,7 +32,7 @@ Mapa autorů bere země z **[`data/autori.xlsx`](data/autori.xlsx)** (list „Au
 | Jistota | `ověřeno (ComicsDB)` = shodné se zemí na stránce autora na ComicsDB, `odhad` se na webu označí, `neznámá` = zemi se nepodařilo určit |
 | Stejná osoba jako | jiný zápis téhož autora se započítá k uvedenému jménu |
 
-Nové autory stačí připsat na konec. Koho v souboru nemáte, toho web vypíše pod mapou jako „Bez určené země“. Novou zemi s polohou bubliny lze přidat v `data/zeme.json`.
+Nové autory stačí připsat na konec. Koho v souboru nemáte, toho web vypíše pod mapou jako „Bez určené země“. Komu zemi určit nejde, protože je jen v díle mnoha autorů, má místo země `Kompilace více autorů`: v tabulce zemí je na konci a na mapě bublinu nemá. Novou zemi s polohou bubliny lze přidat v `data/zeme.json`.
 
 ### Jak upravit data
 

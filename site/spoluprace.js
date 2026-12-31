@@ -129,7 +129,7 @@ function spolGraf({ hrany, lide }) {
     znacky.forEach((g, j) => { g.classList.toggle("on", !!jmeno && spolu.has(j)); g.classList.toggle("hlavni", j === jmeno); });
   };
   znacky.forEach((g, j) => {
-    const vyber = () => { SPOL.stav.autor = SPOL.stav.autor === j ? null : j; zvyrazni(SPOL.stav.autor); spolDetail(); };
+    const vyber = () => { SPOL.stav.autor = SPOL.stav.autor === j ? null : j; zvyrazni(SPOL.stav.autor); spolDetail(); prepisAdresu(); };
     g.addEventListener("pointerenter", () => zvyrazni(j));
     g.addEventListener("pointerleave", () => zvyrazni(SPOL.stav.autor));
     g.addEventListener("focus", () => zvyrazni(j));
@@ -148,7 +148,7 @@ function spolDetail() {
   const radky = [...hrany.filter((h) => jen(h.s) || jen(h.a)), ...autorske.filter(([j]) => jen(j)).map(([j, n]) => ({ s: j, a: j, n }))].sort((x, y) => y.n - x.n);
   SPOL.box.querySelector(".spol-detail").replaceChildren(
     el("h2", {}, autor ? `Spolupráce: ${autor}` : "Všechny dvojice v grafu"),
-    autor ? el("button", { type: "button", class: "odkaz", onclick: () => { SPOL.stav.autor = null; spolVykresli(); } }, "Zrušit výběr autora") : "",
+    autor ? el("button", { type: "button", class: "odkaz", onclick: () => { SPOL.stav.autor = null; spolVykresli(); prepisAdresu(); } }, "Zrušit výběr autora") : "",
     el("div", { class: "posuv", tabindex: 0, role: "region", "aria-label": "Tabulka dvojic" }, el("table", { class: "tabulka" },
       el("tr", {}, el("th", {}, "Scénář"), el("th", {}, "Kresba"), el("th", { class: "num" }, "Titulů")),
       ...radky.map((h) => el("tr", {}, el("td", {}, h.s), el("td", {}, h.s === h.a ? el("span", { class: "tyz" }, "tentýž autor") : h.a),
@@ -156,9 +156,7 @@ function spolDetail() {
 }
 
 function ukazDvojici(s, a) {
-  ukazAutora("#scenarista", s);
-  $("#kreslir").value = a;
-  render();
+  ukazVKatalogu({ "#scenarista": s, "#kreslir": a });
 }
 
 function spolVykresli() {
@@ -166,7 +164,7 @@ function spolVykresli() {
   if (SPOL.stav.autor && !SPOL.data.lide.has(SPOL.stav.autor)) SPOL.stav.autor = null;
   const { hrany, autorske, lide, vynechane } = SPOL.data;
   const { svg, sPopisky } = spolGraf(SPOL.data);
-  const volba = (n, t) => el("button", { type: "button", "aria-pressed": SPOL.stav.min === n, "data-min": n, onclick: () => { SPOL.stav.min = n; spolVykresli(); SPOL.box.querySelector(`[data-min="${n}"]`).focus(); } }, t);
+  const volba = (n, t) => el("button", { type: "button", "aria-pressed": SPOL.stav.min === n, "data-min": n, onclick: () => { SPOL.stav.min = n; spolVykresli(); prepisAdresu(); SPOL.box.querySelector(`[data-min="${n}"]`).focus(); } }, t);
   const ram = el("div", { class: "spol-ram" }, svg);
   SPOL.box.replaceChildren(
     el("h2", {}, "Kdo s kým tvoří: autoři scénáře a autoři kresby"),
