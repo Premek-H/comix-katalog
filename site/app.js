@@ -199,7 +199,7 @@ const prepisAdresu = () => history.replaceState(null, "", adresa());
 
 // krok, ke kterému se jde vrátit tlačítkem Zpět
 function krok(zmena) {
-  history.replaceState(posuvy(), "");
+  history.replaceState(posuvy(), "", adresa());
   zmena();
   const a = adresa();
   if (a !== (location.hash || location.pathname + location.search)) history.pushState(null, "", a);
@@ -215,6 +215,7 @@ async function obnovZAdresy(posuv) {
   mapaStav.role = platna(p.get("role"), ["scenar", "kresba"], MAPA_VYCHOZI.role);
   mapaStav.velikost = platna(p.get("velikost"), ["tituly"], MAPA_VYCHOZI.velikost);
   mapaStav.vyrez = platna(p.get("vyrez"), ["evropa"], MAPA_VYCHOZI.vyrez);
+  mapaStav.pohled = platnyPohled(p.get("pohled")) ? p.get("pohled") : null;
   mapaStav.zeme = p.get("zeme");
   SPOL.stav.min = Number(platna(p.get("min"), ["1", "3"], "2"));
   SPOL.stav.autor = p.get("autor");

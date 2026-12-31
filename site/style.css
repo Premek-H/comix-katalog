@@ -71,6 +71,8 @@ nav { flex-wrap:wrap; }
 .prepinac button[aria-pressed="true"] { border-color:var(--text); background:var(--text); color:var(--bg); }
 .mapa-ram { position:relative; background:var(--card); border:1px solid var(--line); border-radius:10px; }
 .mapa-ram svg { display:block; width:100%; border-radius:10px; }
+.mapa-ram svg { cursor:grab; user-select:none; -webkit-user-select:none; }
+.mapa-ram svg.tazena, .mapa-ram svg.tazena .bublina { cursor:grabbing; }
 .pevnina { fill:var(--line); }
 .bublina { cursor:pointer; outline:none; }
 .bublina .zasah { fill:transparent; }
