@@ -1,4 +1,3 @@
-const REPO = "Premek-H/comix-katalog";
 const $ = (s) => document.querySelector(s);
 let data = { komiksy: [], chybejici: [] };
 let tab = "katalog";
@@ -52,19 +51,6 @@ function renderHodnota() {
     </table>` : `<p class="prazdne">Zatím žádné ceny.</p>`}`;
 }
 
-function opravaUrl(k) {
-  const title = `Oprava: ${k.nazev}`;
-  const body = [
-    `**Komiks:** ${k.nazev}`,
-    `**Řádek v Excelu:** ${k.id}`,
-    `**ComicsDB:** ${k.odkaz}`,
-    "",
-    "**Co je špatně a jak to má být správně:**",
-    "",
-  ].join("\n");
-  return `https://github.com/${REPO}/issues/new?labels=oprava&title=${encodeURIComponent(title)}&body=${encodeURIComponent(body)}`;
-}
-
 function detail(k) {
   const casti = [];
   if (k.cena != null) casti.push(`<span class="cena">${kc(k.cena)}</span>`);
@@ -91,7 +77,7 @@ function karta(k) {
       ${autori.map(([role, jmena]) => `<div class="autori" title="${esc(jmena)}"><span class="role">${role}:</span> ${esc(jmena)}</div>`).join("")}
       ${k.poznamka ? `<div class="meta">${esc(k.poznamka)}</div>` : ""}
       ${detail(k)}
-      <a class="oprava" href="${opravaUrl(k)}" target="_blank" rel="noopener">Navrhnout opravu</a>
+      ${akceKarty(k)}
     </div>
   </article>`;
 }
@@ -263,6 +249,7 @@ async function init() {
   });
   document.querySelectorAll("nav button[data-tab]").forEach((b) => b.addEventListener("click", () => krok(() => prepni(b.dataset.tab))));
   nastavOko();
+  pripravUpravy();
   history.scrollRestoration = "manual";
   window.addEventListener("popstate", (e) => obnovZAdresy(e.state));
   await obnovZAdresy(history.state);

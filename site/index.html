@@ -17,7 +17,7 @@
     <button data-tab="mapa">Mapa autorů</button>
     <button data-tab="hodnota">Hodnota sbírky</button>
     <a class="tlacitko" href="katalog.pdf" target="_blank" title="Celý katalog jako PDF">PDF</a>
-    <a class="tlacitko" href="pridat.html" title="Přidat komiks do katalogu">+ Přidat</a>
+    <button id="pozadavek" type="button" title="Přidat knihy nebo napsat, co změnit" hidden>+ Požadavek</button>
     <button id="oko" class="ikona" title="Skrýt celkovou hodnotu sbírky" aria-label="Skrýt nebo zobrazit celkovou hodnotu sbírky"></button>
   </nav>
 </header>
@@ -54,12 +54,13 @@
 
 <footer>
   Údaje a obálky z <a href="https://comicsdb.cz" target="_blank" rel="noopener">ComicsDB.cz</a>.
-  Vidíte chybu? Klikněte u komiksu na „Navrhnout opravu“.
+  <button id="majitel" type="button" class="odkaz">Pro majitele</button>
 </footer>
 
 <script src="mapa.js"></script>
 <script src="spoluprace.js"></script>
 <script src="kompilace.js"></script>
+<script src="upravy.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

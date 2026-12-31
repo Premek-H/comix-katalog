@@ -7,6 +7,7 @@ Fotky obálek rozpoznává scripts/cover_lookup.py (čárový kód, text na obá
 Použití: python scripts/add_comic.py vstup.txt [--dry-run] [--report vysledek.md]
 """
 import argparse
+import base64
 import copy
 import html
 import re
@@ -21,6 +22,9 @@ from fetch_details import SRC, UA, page_lines, page_text  # noqa: E402
 
 IMG_RE = re.compile(r"https://(?:github\.com/user-attachments/assets/[0-9a-f-]+|"
                     r"(?:private-)?user-images\.githubusercontent\.com/[^\s)\"'>]+)")
+
+# Fotka z okna „Požadavek“ na webu: zmenšený obrázek přímo v textu issue
+FOTO_RE = re.compile(r"<!--\s*foto:(data:image/(?:webp|jpeg|png);base64,[A-Za-z0-9+/=]+)\s*-->")
 
 URL_RE = re.compile(r"https?://(?:www\.)?(?:comicsdb\.cz/comics/\d+[^\s)>\]]*|obchod\.crew\.cz/detail/[^\s)>\]]+)")
 ISBN_RE = re.compile(r"\b(?:97[89][-\s]?)?(?:\d[-\s]?){9}[\dXx]\b")
@@ -106,7 +110,7 @@ def identify_photo(img_url):
     cover_lookup.DEBUG = DEBUG
     try:
         try:
-            data = cover_lookup.download(img_url)
+            data = base64.b64decode(img_url.split(",", 1)[1]) if img_url.startswith("data:") else cover_lookup.download(img_url)
         except Exception:
             data = cover_lookup.download(img_url, os.environ.get("GH_TOKEN"))  # soukromé přílohy
         img = cover_lookup.load_image(data)
@@ -151,7 +155,8 @@ def main():
     args = ap.parse_args()
     text = open(args.vstup, encoding="utf-8").read() if args.vstup else sys.stdin.read()
 
-    images = list(dict.fromkeys(IMG_RE.findall(text)))
+    images = list(dict.fromkeys(FOTO_RE.findall(text) + IMG_RE.findall(text)))
+    text = FOTO_RE.sub(" ", text)
     # Bez obrázků a odkazů (jinak by se za ISBN považovala čísla z popisku obrázku, např. alt="cover_image 1785157874").
     plain = re.sub(r"https?://\S+", " ", re.sub(r"(?s)<img\b.*?>|!\[[^\]]*\]\([^)]*\)|<!--.*?-->", " ", text))
     entries = URL_RE.findall(text) + ISBN_RE.findall(plain) + images

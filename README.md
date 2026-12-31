@@ -45,7 +45,7 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 
 - **Chybějící čísla** se odhadují z názvů (`Série #3`, `Série 3: …`) u sérií, kde je aspoň 2 díly.
 - **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
-- **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
+- **Požadavek** a **Upravit** (jen majitel s klíčem GitHubu, viz níže): tlačítka u každé knihy, „+ Požadavek“ je i v horní liště. Návštěvníci je nevidí a cizí požadavky na GitHubu se samy zavřou.
 
 - **Autor scénáře / autor kresby**: samostatné filtry i řazení.
 - **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Kolečko myši mapu přibližuje a oddaluje, tažení levým tlačítkem ji posouvá, tlačítka Svět / Evropa vrátí výchozí pohled. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
@@ -62,7 +62,10 @@ Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m
 ## Plán
 
 1. ✅ Repozitář a data
-2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“, „Navrhnout opravu“
-3. ✅ Okno „Přidat komiks“ (`site/pridat.html`): odkaz na ComicsDB / obchod CREW, ISBN, fotka čárového kódu nebo fotka obálky → issue „Přidat komiks“ → workflow `pridat.yml` zapíše řádek do Excelu, doplní údaje z webu a issue zavře (jen majitel repozitáře)
-   - **Fotka obálky**: fotka se vloží do issue (web ji dá do schránky, na GitHubu stačí Ctrl+V). Workflow ji rozpozná v `scripts/cover_lookup.py`: čárový kód (ISBN), jinak text na obálce (OCR tesseract) → hledání na ComicsDB → porovnání obálek kandidátů s fotkou. Když shoda není jednoznačná, odpověď v issue vypíše nejpodobnější kandidáty. Ladění: `python scripts/cover_lookup.py fotka.jpg --debug`.
+2. ✅ Veřejný web (GitHub Pages): obálky, filtry, chybějící čísla, „Na prodej“
+3. ✅ Okna „Požadavek“ a „Upravit“ (`site/upravy.js`): web pošle požadavek jako GitHub issue, workflow `pridat.yml` ho zapíše do Excelu, odpoví a issue zavře
+   - **Odkaz na ComicsDB / obchod CREW, ISBN nebo fotka obálky** → `scripts/add_comic.py` přidá řádek a `scripts/fetch_details.py` doplní údaje. Fotka se pošle zmenšená přímo v textu issue a pozná ji `scripts/cover_lookup.py`: čárový kód (ISBN), jinak text na obálce (OCR tesseract) → hledání na ComicsDB → porovnání obálek. Když shoda není jednoznačná, odpověď vypíše nejpodobnější kandidáty. Ladění: `python scripts/cover_lookup.py fotka.jpg --debug`.
+   - **Změna polí nebo smazání knihy** → `scripts/edit_comic.py`.
+   - **Požadavek vlastními slovy** (značka `<!-- katalog:text -->`) zůstane otevřený, vyřizuje ho Claude.
+   - **Klíč**: fine-grained personal access token jen pro tento repozitář s oprávněním Issues: Read and write. Vloží se na webu v patičce přes „Pro majitele“ a uloží se jen v daném prohlížeči.
 4. ✅ PDF katalog: `scripts/build_pdf.py` vytvoří při každém nasazení `katalog.pdf` (vše) a `na-prodej.pdf` (kusy navíc) s obálkami
