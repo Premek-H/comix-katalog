@@ -21,6 +21,19 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 | **Stran** | počet stran |
 | **Tržní cena (Kč)** | tržní cena podle ComicsDB (Aukro), pokud je uvedena |
 
+### Autoři a země
+
+Mapa autorů bere země z **[`data/autori.xlsx`](data/autori.xlsx)** (list „Autoři“):
+
+| Sloupec | Význam |
+|---|---|
+| Autor | jméno přesně jako ve sloupci Scénář / Kresba v katalogu |
+| **Země** | země, se kterou je autor spojen (výběr ze seznamu); `není osoba` = popisek z ComicsDB, který se na webu mezi autory neukáže |
+| Jistota | `odhad` se na webu označí, `neznámá` = zemi se nepodařilo určit |
+| Stejná osoba jako | jiný zápis téhož autora se započítá k uvedenému jménu |
+
+Nové autory stačí připsat na konec. Koho v souboru nemáte, toho web vypíše pod mapou jako „Bez určené země“. Novou zemi s polohou bubliny lze přidat v `data/zeme.json`.
+
 ### Jak upravit data
 
 1. Stáhněte `data/katalog.xlsx`, upravte v Excelu (nové řádky přidávejte na konec, záhlaví neměňte).
@@ -33,6 +46,9 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Chybějící čísla** se odhadují z názvů (`Série #3`, `Série 3: …`) u sérií, kde je aspoň 2 díly.
 - **Na prodej** ukazuje komiksy s `Počet výtisků` 2 a víc.
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
+
+- **Autor scénáře / autor kresby**: samostatné filtry i řazení.
+- **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
 
 - **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
 - Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.

@@ -61,3 +61,31 @@ a.tlacitko { font:inherit; padding:8px 14px; border:1px solid var(--line); backg
 #nahled { max-width:200px; max-height:260px; border-radius:8px; display:block; margin:0 auto 8px; }
 #vstup { width:100%; font:inherit; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); }
 button.hlavni { font:inherit; font-weight:600; margin:10px 0; padding:10px 18px; border:0; border-radius:999px; background:var(--accent); color:#fff; cursor:pointer; }
+nav { flex-wrap:wrap; }
+.karta .role { font-weight:600; }
+#mapa { --k1:#257de0; --k2:#f47230; --k3:#00b894; --k4:#f2a600; --k5:#ee7fac; --k6:#008a17; padding-top:16px; }
+@media (prefers-color-scheme: dark) { #mapa { --k1:#338ced; --k2:#e76624; --k3:#00a888; --k4:#d28e05; --k5:#e24d8b; --k6:#0aac23; } }
+.mapa-volby { display:flex; flex-wrap:wrap; gap:8px 16px; }
+.prepinac { display:inline-flex; flex-wrap:wrap; gap:4px; }
+.prepinac button { font:inherit; font-size:.9rem; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--text); cursor:pointer; }
+.prepinac button[aria-pressed="true"] { border-color:var(--text); background:var(--text); color:var(--bg); }
+.mapa-ram { position:relative; background:var(--card); border:1px solid var(--line); border-radius:10px; }
+.mapa-ram svg { display:block; width:100%; border-radius:10px; }
+.pevnina { fill:var(--line); }
+.bublina { cursor:pointer; outline:none; }
+.bublina .zasah { fill:transparent; }
+.bublina .kruh { fill:var(--b); fill-opacity:.55; stroke:var(--card); stroke-width:1.5px; vector-effect:non-scaling-stroke; }
+.bublina:hover .kruh, .bublina:focus-visible .kruh, .bublina.vybrana .kruh { fill-opacity:.8; stroke:var(--text); }
+.mapa-ram text { fill:var(--text); stroke:var(--card); paint-order:stroke; stroke-linejoin:round; text-anchor:middle; dominant-baseline:central; font-weight:600; pointer-events:none; }
+.tip { position:absolute; pointer-events:none; white-space:nowrap; background:var(--card); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:.85rem; box-shadow:0 2px 10px rgb(0 0 0 / .18); z-index:1; }
+.tip div { color:var(--muted); }
+.legenda { display:flex; flex-wrap:wrap; gap:4px 16px; margin:10px 0; font-size:.85rem; color:var(--muted); }
+.legenda span { display:inline-flex; align-items:center; gap:6px; }
+.legenda i { width:10px; height:10px; border-radius:50%; }
+.mapa-tabulky { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap:0 24px; align-items:start; }
+#mapa h2 { font-size:1.05rem; margin:18px 0 8px; }
+#mapa p.meta { color:var(--muted); font-size:.9rem; }
+.tabulka tr.vybrana td { background:var(--bg); font-weight:600; }
+.odkaz { font:inherit; padding:0; border:0; background:none; color:inherit; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.odkaz:hover { color:var(--accent); }
+.odhad { color:var(--muted); font-size:.78rem; }
