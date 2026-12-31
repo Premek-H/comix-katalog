@@ -14,6 +14,7 @@
   "Portugalsko": {"kod": "PT", "kontinent": "Evropa", "lon": -8.1, "lat": 39.6},
   "Řecko": {"kod": "GR", "kontinent": "Evropa", "lon": 22.0, "lat": 39.4},
   "Chorvatsko": {"kod": "HR", "kontinent": "Evropa", "lon": 16.2, "lat": 45.4},
+  "Bosna a Hercegovina": {"kod": "BA", "kontinent": "Evropa", "lon": 17.8, "lat": 44.2},
   "Srbsko": {"kod": "RS", "kontinent": "Evropa", "lon": 20.8, "lat": 44.1},
   "Rusko": {"kod": "RU", "kontinent": "Evropa", "lon": 37.6, "lat": 55.7},
   "Turecko": {"kod": "TR", "kontinent": "Asie", "lon": 33.0, "lat": 39.2},
