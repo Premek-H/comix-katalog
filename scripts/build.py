@@ -119,8 +119,7 @@ def main():
             rec["serie"] = rec["serie_ruc"]
         if rec.get("cislo_ruc"):
             rec["cisla"] = parse_numbers(rec["cislo_ruc"])
-        rec.pop("serie_ruc", None)
-        rec.pop("cislo_ruc", None)
+        # serie_ruc a cislo_ruc zůstávají i v data.json: okno „Upravit“ na webu mění přímo buňky Excelu
         rec["cislo"] = rec["cisla"][0] if rec["cisla"] else None
         rec["zanry"] = [z.strip() for z in re.split(r"[,;/]", rec.pop("zanr", "")) if z.strip()]
         rec["scenariste"] = people(rec.get("scenar"))
