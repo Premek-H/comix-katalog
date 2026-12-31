@@ -51,7 +51,7 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
 
 - **Kdo s kým tvoří** (pod mapou): kruhový graf spojuje autory scénáře s autory kresby. Kdo si titul napsal i nakreslil, má vně kruhu smyčku. Sborníky, kde není jasné, kdo s kým tvořil (víc scénáristů i kreslířů, přes 12 možných dvojic), se nepočítají.
-- **Graf u kompilace** (v katalogu, když je vybraná jediná kniha a je to kompilace): vedle karty vedou čáry od knihy k autorům, modrá ke scénáristovi, oranžová ke kreslíři, zelená k tomu, kdo je obojí. Kliknutí na jméno otevře tituly autora.
+- **Graf u kompilace** (v katalogu, když je vybraná jediná kniha a je to kompilace): vedle karty vedou čáry od knihy k autorům, modrá ke scénáristovi, oranžová ke kreslíři, zelená k tomu, kdo je obojí. Číslo u jména říká, kolik dalších titulů autora je v katalogu, a kliknutím se v grafu rozbalí jejich odkazy.
 
 - **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
 - Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.

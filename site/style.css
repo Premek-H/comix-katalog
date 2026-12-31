@@ -132,7 +132,12 @@ nav { flex-wrap:wrap; }
 .komp-ram rect { fill:transparent; }
 .komp-ram circle { fill:var(--r); }
 .komp-ram .koren { fill:var(--accent); }
-.komp-autor { cursor:pointer; outline:none; }
-.komp-ram svg:has(.komp-autor:is(:hover, :focus-visible)) .komp-autor:not(:hover, :focus-visible) { opacity:.25; }
-.komp-autor:is(:hover, :focus-visible) path { stroke-width:3.5; stroke-opacity:1; }
-.komp-autor:is(:hover, :focus-visible) text { text-decoration:underline; }
+.komp-rada { margin:0 0 8px; color:var(--muted); font-size:.85rem; }
+.komp-ram :is(.vic, .komp-titul) { cursor:pointer; outline:none; }
+.komp-ram svg:has(.komp-autor:is(:hover, :focus-visible)) .komp-autor:not(:hover, :focus-visible, [aria-expanded="true"]) { opacity:.25; }
+.komp-autor:is(:hover, :focus-visible, [aria-expanded="true"]) path { stroke-width:3.5; stroke-opacity:1; }
+.komp-autor[aria-expanded="true"] text { font-weight:600; }
+.komp-ram :is(.vic, .komp-titul):is(:hover, :focus-visible) text:not(.pocet-vic) { text-decoration:underline; }
+.komp-ram .komp-titul path { stroke-width:1.2; }
+.komp-ram .stitek-vic { fill:var(--bg); stroke:var(--r); stroke-width:1.2; }
+.komp-ram .pocet-vic { font-size:11px; font-weight:600; text-anchor:middle; }
