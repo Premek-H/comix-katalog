@@ -17,6 +17,17 @@ function el(tag, attrs = {}, ...deti) {
   return e;
 }
 
+// Kompilace: sborník podle počtu autorů (SBORNIK ve spoluprace.js), nebo titul s autorem, který má místo země „Kompilace více autorů“
+const KOMPILACE = "Kompilace";
+const bezPolohy = (jmeno) => data.autori[jmeno] && !data.zeme[data.autori[jmeno].zeme].kontinent;
+const jeKompilace = (k) => SBORNIK(k) || [...k.scenariste, ...k.kreslici].some(bezPolohy);
+
+function kompilace(role) {
+  const tituly = data.komiksy.filter(jeKompilace).sort((a, b) => a.nazev.localeCompare(b.nazev, "cs", { numeric: true }));
+  const autori = new Set(tituly.flatMap((k) => [...(role !== "kresba" ? k.scenariste : []), ...(role !== "scenar" ? k.kreslici : [])]));
+  return { nazev: KOMPILACE, kompilace: true, tituly: new Set(tituly), autori };
+}
+
 // země → autoři (s počty titulů podle role) a počet různých titulů
 function poZemich(role) {
   const autori = new Map(), zeme = new Map(), bez = new Set();
@@ -27,6 +38,7 @@ function poZemich(role) {
       if (!info) return bez.add(jmeno);
       const a = autori.get(jmeno) || autori.set(jmeno, { jmeno, ...info, scenar: 0, kresba: 0, tituly: new Set() }).get(jmeno);
       a[r]++; a.tituly.add(k.id);
+      if (bezPolohy(jmeno)) return; // je v kolečku Kompilace
       const z = zeme.get(info.zeme) || zeme.set(info.zeme, { nazev: info.zeme, ...data.zeme[info.zeme], autori: new Set(), tituly: new Set() }).get(info.zeme);
       z.autori.add(a); z.tituly.add(k.id);
     };
@@ -34,8 +46,9 @@ function poZemich(role) {
     k.kreslici.forEach((j) => zapis(j, "kresba"));
   });
   const v = mapaStav.velikost, druhe = v === "autori" ? "tituly" : "autori";
-  // „Kompilace více autorů“ nemá polohu ani kontinent, v tabulce je až na konci
-  const seznam = [...zeme.values()].sort((a, b) => !a.kontinent - !b.kontinent || b[v].size - a[v].size || b[druhe].size - a[druhe].size || a.nazev.localeCompare(b.nazev, "cs"));
+  const seznam = [...zeme.values()].sort((a, b) => b[v].size - a[v].size || b[druhe].size - a[druhe].size || a.nazev.localeCompare(b.nazev, "cs"));
+  const komp = kompilace(role);
+  if (komp.tituly.size) seznam.push(komp); // v tabulce vždy na konci
   return { seznam, autoru: autori.size, bez: [...bez].sort((a, b) => a.localeCompare(b, "cs")) };
 }
 
@@ -51,14 +64,15 @@ function kresliMapu(seznam) {
   const [vx, vy, vw, vh] = VYREZY[mapaStav.vyrez];
   const sirka = $("#mapa").clientWidth || 1000;
   const px = vw / sirka; // jednotek mapy na 1 px, aby bubliny a písmo měly při každém výřezu stejnou velikost
-  const max = Math.max(1, ...seznam.map((z) => z[mapaStav.velikost].size));
+  const max = Math.max(1, ...seznam.filter((z) => !z.kompilace).map((z) => z[mapaStav.velikost].size));
   const rMax = Math.min(52, Math.max(20, sirka * (mapaStav.vyrez === "svet" ? 0.036 : 0.05)));
   const svg = el("svg", { viewBox: `${vx} ${vy} ${vw} ${vh}`, role: "group", "aria-label": "Mapa světa s počty podle země původu autorů" },
     el("path", { d: pevnina, class: "pevnina" }));
   const tip = el("div", { class: "tip", hidden: "" });
-  const bubliny = seznam.filter((z) => z.kontinent).map((z) => {
-    const [x, y] = naMape(z), n = z[mapaStav.velikost].size;
-    return { z, n, x, y, r: Math.max(4, rMax * Math.sqrt(n / max)) };
+  const bubliny = seznam.map((z) => {
+    const n = z[mapaStav.velikost].size, r = Math.max(4, rMax * Math.sqrt(n / max));
+    const [x, y] = z.kompilace ? [vx + (r + 14) * px, vy + vh - (r + 24) * px] : naMape(z); // kompilace: levý dolní roh
+    return { z, n, x, y, r };
   }).filter((b) => b.x >= vx && b.x <= vx + vw && b.y >= vy && b.y <= vy + vh);
 
   const popisky = [];
@@ -76,7 +90,7 @@ function kresliMapu(seznam) {
     const skryj = () => (tip.hidden = true);
     const vyber = () => { vyberZemi(z.nazev); $("#zeme-detail").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
     svg.append(el("g", {
-      class: "bublina" + (mapaStav.zeme === z.nazev ? " vybrana" : ""), tabindex: 0, role: "button", style: `--b:${barva(z)}`,
+      class: "bublina" + (z.kompilace ? " kompilace" : "") + (mapaStav.zeme === z.nazev ? " vybrana" : ""), tabindex: 0, role: "button", style: `--b:${z.kompilace ? "var(--muted)" : barva(z)}`,
       "aria-label": `${z.nazev}: ${pad(z.autori.size, AUTORU)}, ${pad(z.tituly.size, TITULU)}`,
       onpointerenter: ukaz, onpointerleave: skryj, onfocus: ukaz, onblur: skryj, onclick: vyber,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); vyber(); } },
@@ -92,11 +106,23 @@ function kresliMapu(seznam) {
         popisky.every((p) => box[2] < p[0] || box[0] > p[2] || box[3] < p[1] || box[1] > p[3]) &&
         bubliny.every((o) => o === b || Math.hypot(Math.max(box[0] - o.x / px, 0, o.x / px - box[2]), Math.max(box[1] - o.y / px, 0, o.y / px - box[3])) >= o.r) &&
         popisky.push(box);
-    });
+    }) || (z.kompilace && [cx, cy]); // kompilace nemají barvu v legendě, popisek mají vždy
     if (misto) b.popisek = el("text", { x: misto[0] * px, y: misto[1] * px, "font-size": 12 * px, "stroke-width": 3 * px }, z.nazev);
   });
   bubliny.forEach((b) => b.popisek && svg.append(b.popisek));
   return el("div", { class: "mapa-ram" }, svg, tip);
+}
+
+function detailKompilaci(z) {
+  const jmena = (popis, seznam, select) => el("div", {}, el("span", { class: "role" }, `${popis}: `), ...seznam.flatMap((j, i) => [i ? ", " : "",
+    el("button", { type: "button", class: "odkaz", title: "Zobrazit v katalogu", onclick: () => ukazVKatalogu({ [select]: j }) }, j)]));
+  return [
+    el("h2", {}, `${z.nazev}: ${pad(z.tituly.size, TITULU)}, ${pad(z.autori.size, AUTORU)}`),
+    el("p", { class: "meta" }, "Autoři s určenou zemí jsou započítaní i u své země. Kliknutím na titul nebo jméno se otevře katalog."),
+    el("div", { class: "posuv kompilace-seznam", tabindex: 0, role: "region", "aria-label": "Seznam kompilací" }, ...[...z.tituly].map((k) => el("article", {},
+      el("h3", {}, el("button", { type: "button", class: "odkaz", title: "Zobrazit v katalogu", onclick: () => ukazVKatalogu({ "#hledat": k.nazev }) }, k.nazev), k.rok ? ` (${k.rok})` : ""),
+      jmena("Scénář", k.scenariste, "#scenarista"), jmena("Kresba", k.kreslici, "#kreslir")))),
+  ];
 }
 
 function detailZeme(z) {
@@ -145,7 +171,7 @@ async function renderMapa() {
           ...seznam.map((z) => el("tr", { class: z === vybrana ? "vybrana" : "" },
             el("td", {}, el("button", { type: "button", class: "odkaz", onclick: () => vyberZemi(z.nazev) }, z.nazev)),
             el("td", { class: "num" }, String(z.autori.size)), el("td", { class: "num" }, String(z.tituly.size))))))),
-      el("section", { id: "zeme-detail" }, ...(vybrana ? detailZeme(vybrana) : []))),
+      el("section", { id: "zeme-detail" }, ...(!vybrana ? [] : vybrana.kompilace ? detailKompilaci(vybrana) : detailZeme(vybrana)))),
     bez.length ? el("p", { class: "meta" }, `Bez určené země (${bez.length}): ${bez.join(", ")}`) : "",
     spolupraceBox());
   $("#mapa .posuv").scrollTop = posunZemi;
