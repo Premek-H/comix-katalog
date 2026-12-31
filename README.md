@@ -54,6 +54,7 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Graf u kompilace** (v katalogu, když je vybraná jediná kniha a je to kompilace): vedle karty vedou čáry od knihy k autorům, modrá ke scénáristovi, oranžová ke kreslíři, zelená k tomu, kdo je obojí. Číslo u jména říká, kolik dalších titulů autora je v katalogu, a kliknutím se v grafu rozbalí jejich odkazy.
 
 - **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
+- **Světlé / tmavé zobrazení**: tlačítko s měsícem nebo sluncem v horní liště. Volba se pamatuje v daném prohlížeči; bez ní se web řídí nastavením zařízení.
 - Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.
 
 Lokální náhled: `pip install openpyxl && python scripts/build.py && python -m http.server -d site`
