@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "katalog.xlsx"
 AUTORI = ROOT / "data" / "autori.xlsx"
 ZEME = ROOT / "data" / "zeme.json"
+DALSI = ROOT / "data" / "dalsi-dily.json"
 OUT = ROOT / "site" / "data.json"
 
 COLUMNS = {
@@ -130,13 +131,16 @@ def main():
     for it in items:
         if it["serie"] and it["cisla"]:
             by_series[it["serie"]].update(it["cisla"])
+    # další vydané díly dohledané na internetu; díl, který už mám, se sám vynechá
+    known = json.loads(DALSI.read_text(encoding="utf-8"))
     missing_issues = []
     for serie, nums in sorted(by_series.items()):
-        if len(nums) < 2:
-            continue  # jeden díl nestačí k odhadu, co chybí
-        gaps = sorted(set(range(1, max(nums) + 1)) - nums)
-        if gaps:
-            missing_issues.append({"serie": serie, "mam": sorted(nums), "chybi": gaps})
+        parts = {d["cislo"]: d for d in known.get(serie, []) if d["cislo"] not in nums}
+        # jeden díl nestačí k odhadu, co chybí
+        gaps = set(range(1, max(nums) + 1)) - nums if len(nums) > 1 else set()
+        if gaps or parts:
+            missing_issues.append({"serie": serie, "mam": sorted(nums), "chybi": sorted(gaps | parts.keys()),
+                                   "dily": [parts[c] for c in sorted(parts)]})
 
     used = {a for it in items for a in it["scenariste"] + it["kreslici"]}
     unknown = sorted(used - authors.keys())

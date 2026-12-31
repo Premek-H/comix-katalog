@@ -23,6 +23,8 @@ Hlavní zdroj dat je **[`data/katalog.xlsx`](data/katalog.xlsx)**. Upravuje ho p
 
 ### Autoři a země
 
+Záložka Chybějící čísla ukazuje mezery v číslování a další vydané díly ze souboru **[`data/dalsi-dily.json`](data/dalsi-dily.json)**. Díl, který přidáte do katalogu, ze seznamu sám zmizí.
+
 Mapa autorů bere země z **[`data/autori.xlsx`](data/autori.xlsx)** (list „Autoři“):
 
 | Sloupec | Význam |
