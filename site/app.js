@@ -130,9 +130,10 @@ function render() {
   if (hodnota) return renderHodnota();
   if (chybi) {
     $("#chybi").innerHTML = data.chybejici.length
-      ? `<p class="meta">Mezery v číslování sérií, kde mám aspoň dva díly (podle názvů v katalogu).</p>` +
+      ? `<p class="meta">Mezery v číslování sérií, kde mám aspoň dva díly (podle názvů v katalogu), a další vydané díly dohledané na internetu.</p>` +
         data.chybejici.map((s) => `<div class="serie"><h3>${esc(s.serie)}</h3>
           Chybí: <span class="chybi">${s.chybi.join(", ")}</span><br>
+          ${s.dily.map((d) => `<a href="${esc(safeUrl(d.odkaz))}" target="_blank" rel="noopener">#${d.cislo} ${esc(d.nazev)}</a> <span class="meta">(${d.rok})</span><br>`).join("")}
           <span class="meta">Mám: ${s.mam.join(", ")}</span></div>`).join("")
       : `<p class="prazdne">Žádná chybějící čísla.</p>`;
     return;
