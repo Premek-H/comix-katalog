@@ -33,6 +33,7 @@ main { padding:0 24px 24px; }
 .stitek { align-self:flex-start; background:var(--accent); color:#fff; border-radius:4px; padding:1px 6px; font-size:.75rem; font-weight:600; }
 .serie { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 16px; margin-bottom:10px; }
 .serie h3 { margin:0 0 4px; font-size:1rem; }
+.serie a { color:inherit; }
 .serie .chybi { color:var(--accent); font-weight:600; }
 .prazdne { color:var(--muted); padding:40px 0; text-align:center; }
 footer { color:var(--muted); font-size:.85rem; padding:16px 24px 32px; border-top:1px solid var(--line); }
