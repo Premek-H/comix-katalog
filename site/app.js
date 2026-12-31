@@ -158,6 +158,7 @@ function render() {
     : `${list.length} titulů · ${kusu} výtisků`;
   $("#mrizka").innerHTML = list.length ? list.map(karta).join("")
     : `<p class="prazdne">${tab === "prodej" ? "Zatím nic na prodej. V Excelu nastavte „Počet výtisků“ na 2 a víc." : "Nic nenalezeno."}</p>`;
+  kompGraf(list);
 }
 
 function fillSelect(sel, values) {
