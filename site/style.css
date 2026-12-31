@@ -89,3 +89,26 @@ nav { flex-wrap:wrap; }
 .odkaz { font:inherit; padding:0; border:0; background:none; color:inherit; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .odkaz:hover { color:var(--accent); }
 .odhad { color:var(--muted); font-size:.78rem; }
+.posuv { max-height:440px; overflow:auto; margin-bottom:20px; border-radius:10px; }
+.posuv .tabulka { margin:0; overflow:visible; }
+.posuv tr:first-child th { position:sticky; top:0; background:var(--card); }
+#spoluprace { --pise:var(--k1); --kresli:var(--k2); --tyz:var(--k3); border-top:1px solid var(--line); margin-top:24px; }
+.spol-ram { background:var(--card); border:1px solid var(--line); border-radius:10px; overflow-x:auto; }
+.spol-ram svg { display:block; width:100%; min-width:760px; max-width:1000px; margin:0 auto; }
+.spol-ram text { font-size:11px; fill:var(--text); dominant-baseline:central; }
+.spol-ram text.zeme { font-weight:700; fill:var(--muted); }
+.spol-ram text.skryte { opacity:0; }
+.spol-ram .hrana { fill:none; stroke-opacity:.5; pointer-events:none; }
+.g-pise { stop-color:var(--pise); } .g-kresli { stop-color:var(--kresli); }
+.b-pise { fill:var(--pise); background:var(--pise); } .b-kresli { fill:var(--kresli); background:var(--kresli); }
+.smycka { fill:var(--tyz); fill-opacity:.35; stroke:var(--tyz); stroke-width:1.5; }
+.spol-ram .zasah { fill:transparent; }
+.autor { cursor:pointer; outline:none; }
+.vyber .hrana { stroke-opacity:.06; } .vyber .hrana.on { stroke-opacity:1; }
+.vyber .autor { opacity:.25; } .vyber .autor.on { opacity:1; }
+.autor.on text.skryte { opacity:1; paint-order:stroke; stroke:var(--card); stroke-width:3px; }
+.autor.hlavni text { font-weight:700; }
+.legenda .cara { width:22px; height:3px; border-radius:2px; background:linear-gradient(90deg, var(--pise), var(--kresli)); }
+.legenda .lupinek { width:8px; height:14px; border-radius:50%; border:1.5px solid var(--tyz); background:color-mix(in srgb, var(--tyz) 35%, transparent); }
+.tyz { color:var(--muted); font-style:italic; }
+#spoluprace details { color:var(--muted); font-size:.85rem; }

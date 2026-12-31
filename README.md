@@ -50,6 +50,8 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Autor scénáře / autor kresby**: samostatné filtry i řazení.
 - **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
 
+- **Kdo s kým tvoří** (pod mapou): kruhový graf spojuje autory scénáře s autory kresby. Kdo si titul napsal i nakreslil, má vně kruhu smyčku. Sborníky, kde není jasné, kdo s kým tvořil (víc scénáristů i kreslířů, přes 12 možných dvojic), se nepočítají.
+
 - **Hodnota sbírky**: součet tržních cen (kde nejsou, původních). Ikonou oka v horní liště jde skrýt celková hodnota.
 - Akce **Doplnit údaje z webu** (Actions) doplní prázdné buňky Žánr, Cena (Kč), Stran a Tržní cena (Kč) z ComicsDB nebo obchodu CREW.
 

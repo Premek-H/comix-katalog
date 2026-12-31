@@ -104,10 +104,10 @@ function detailZeme(z) {
   return [
     el("h2", {}, `${z.nazev}: ${pad(z.autori.size, AUTORU)}, ${pad(z.tituly.size, TITULU)}`),
     el("p", { class: "meta" }, "Kliknutím na počet se otevře katalog s tituly daného autora."),
-    el("table", { class: "tabulka" }, el("tr", {}, el("th", {}, "Autor"), el("th", { class: "num" }, "Scénář"), el("th", { class: "num" }, "Kresba")),
+    el("div", { class: "posuv", tabindex: 0, role: "region", "aria-label": "Tabulka autorů" }, el("table", { class: "tabulka" }, el("tr", {}, el("th", {}, "Autor"), el("th", { class: "num" }, "Scénář"), el("th", { class: "num" }, "Kresba")),
       ...autori.map((a) => el("tr", {},
         el("td", {}, a.jmeno, a.odhad ? el("span", { class: "odhad", title: "Země je odhad, opravit jde v data/autori.xlsx" }, " země odhadem") : ""),
-        el("td", { class: "num" }, odkaz(a, a.scenar, "#scenarista")), el("td", { class: "num" }, odkaz(a, a.kresba, "#kreslir"))))),
+        el("td", { class: "num" }, odkaz(a, a.scenar, "#scenarista")), el("td", { class: "num" }, odkaz(a, a.kresba, "#kreslir")))))),
   ];
 }
 
@@ -137,12 +137,13 @@ async function renderMapa() {
     el("div", { class: "legenda" }, ...pouzite.map((k) => el("span", {}, el("i", { style: `background:var(--k${KONTINENTY.indexOf(k) + 1})` }), k))),
     el("div", { class: "mapa-tabulky" },
       el("section", {}, el("h2", {}, "Země podle počtu " + (mapaStav.velikost === "autori" ? "autorů" : "titulů")),
-        el("table", { class: "tabulka" }, el("tr", {}, el("th", {}, "Země"), el("th", { class: "num" }, "Autorů"), el("th", { class: "num" }, "Titulů")),
+        el("div", { class: "posuv", tabindex: 0, role: "region", "aria-label": "Tabulka zemí" }, el("table", { class: "tabulka" }, el("tr", {}, el("th", {}, "Země"), el("th", { class: "num" }, "Autorů"), el("th", { class: "num" }, "Titulů")),
           ...seznam.map((z) => el("tr", { class: z === vybrana ? "vybrana" : "" },
             el("td", {}, el("button", { type: "button", class: "odkaz", onclick: () => { mapaStav.zeme = z.nazev; renderMapa(); } }, z.nazev)),
-            el("td", { class: "num" }, String(z.autori.size)), el("td", { class: "num" }, String(z.tituly.size)))))),
+            el("td", { class: "num" }, String(z.autori.size)), el("td", { class: "num" }, String(z.tituly.size))))))),
       el("section", { id: "zeme-detail" }, ...(vybrana ? detailZeme(vybrana) : []))),
-    bez.length ? el("p", { class: "meta" }, `Bez určené země (${bez.length}): ${bez.join(", ")}`) : "");
+    bez.length ? el("p", { class: "meta" }, `Bez určené země (${bez.length}): ${bez.join(", ")}`) : "",
+    spolupraceBox());
 }
 
 let sirkaMapy = 0;
