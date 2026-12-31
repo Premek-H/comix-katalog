@@ -90,7 +90,7 @@ function kresliMapu(seznam) {
     const skryj = () => (tip.hidden = true);
     const vyber = () => { vyberZemi(z.nazev); $("#zeme-detail").scrollIntoView({ block: "nearest", behavior: "smooth" }); };
     svg.append(el("g", {
-      class: "bublina" + (z.kompilace ? " kompilace" : "") + (mapaStav.zeme === z.nazev ? " vybrana" : ""), tabindex: 0, role: "button", style: `--b:${z.kompilace ? "var(--muted)" : barva(z)}`,
+      class: "bublina" + (z.kompilace ? " kompilace" : "") + (mapaStav.zeme === z.nazev ? " vybrana" : ""), tabindex: 0, role: "button", style: `--b:${z.kompilace ? "var(--accent)" : barva(z)}`,
       "aria-label": `${z.nazev}: ${pad(z.autori.size, AUTORU)}, ${pad(z.tituly.size, TITULU)}`,
       onpointerenter: ukaz, onpointerleave: skryj, onfocus: ukaz, onblur: skryj, onclick: vyber,
       onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); vyber(); } },
