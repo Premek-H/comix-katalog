@@ -165,6 +165,7 @@ function fillSelect(sel, values) {
   [...new Set(values.filter(Boolean))].sort(coll.compare).forEach((v) => sel.add(new Option(v, v)));
 }
 
+const RAZENI_VYCHOZI = "rok"; // úvodní stránka: nejnovější komiksy první
 const FILTRY = ["#hledat", "#nakladatel", "#serie", "#zanr", "#scenarista", "#kreslir", "#rok"];
 const zrusFiltry = () => FILTRY.forEach((s) => ($(s).value = ""));
 
@@ -186,7 +187,7 @@ function adresa() {
     if (SPOL.stav.autor) p.set("autor", SPOL.stav.autor);
   } else {
     FILTRY.forEach((s) => $(s).value && p.set(s.slice(1), $(s).value));
-    if ($("#razeni").value !== "nazev") p.set("razeni", $("#razeni").value);
+    if ($("#razeni").value !== RAZENI_VYCHOZI) p.set("razeni", $("#razeni").value);
   }
   return p.size ? `#${p}` : location.pathname + location.search;
 }
@@ -208,8 +209,8 @@ async function obnovZAdresy(posuv) {
   const platna = (hodnota, moznosti, jinak) => (moznosti.includes(hodnota) ? hodnota : jinak);
   FILTRY.forEach((s) => ($(s).value = p.get(s.slice(1)) || ""));
   FILTRY.slice(1).forEach((s) => { if ($(s).selectedIndex < 0) $(s).value = ""; });
-  $("#razeni").value = p.get("razeni") || "nazev";
-  if ($("#razeni").selectedIndex < 0) $("#razeni").value = "nazev";
+  $("#razeni").value = p.get("razeni") || RAZENI_VYCHOZI;
+  if ($("#razeni").selectedIndex < 0) $("#razeni").value = RAZENI_VYCHOZI;
   mapaStav.role = platna(p.get("role"), ["scenar", "kresba"], MAPA_VYCHOZI.role);
   mapaStav.velikost = platna(p.get("velikost"), ["tituly"], MAPA_VYCHOZI.velikost);
   mapaStav.vyrez = platna(p.get("vyrez"), ["evropa"], MAPA_VYCHOZI.vyrez);
