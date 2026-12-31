@@ -48,7 +48,7 @@ Web se sestaví automaticky po každé změně v `main` (GitHub Actions → `scr
 - **Navrhnout opravu** otevře u komiksu předvyplněné hlášení (GitHub Issue). Návrhy schvaluje a do Excelu zapisuje jen majitel.
 
 - **Autor scénáře / autor kresby**: samostatné filtry i řazení.
-- **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
+- **Mapa autorů**: bubliny podle země autorů, velikost podle počtu autorů nebo titulů, výřez Svět / Evropa. Kolečko myši mapu přibližuje a oddaluje, tažení levým tlačítkem ji posouvá, tlačítka Svět / Evropa vrátí výchozí pohled. Obrys pevniny `site/svet.svg` je z Natural Earth (volné dílo).
 
 - **Kdo s kým tvoří** (pod mapou): kruhový graf spojuje autory scénáře s autory kresby. Kdo si titul napsal i nakreslil, má vně kruhu smyčku. Sborníky, kde není jasné, kdo s kým tvořil (víc scénáristů i kreslířů, přes 12 možných dvojic), se nepočítají.
 - **Graf u kompilace** (v katalogu, když je vybraná jediná kniha a je to kompilace): vedle karty vedou čáry od knihy k autorům, modrá ke scénáristovi, oranžová ke kreslíři, zelená k tomu, kdo je obojí. Číslo u jména říká, kolik dalších titulů autora je v katalogu, a kliknutím se v grafu rozbalí jejich odkazy.
