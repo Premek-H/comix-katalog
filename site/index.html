@@ -13,6 +13,7 @@
     <button data-tab="katalog" class="active">Katalog</button>
     <button data-tab="prodej">Na prodej</button>
     <button data-tab="chybi">Chybějící čísla</button>
+    <button data-tab="mapa">Mapa autorů</button>
     <button data-tab="hodnota">Hodnota sbírky</button>
     <a class="tlacitko" href="katalog.pdf" target="_blank" title="Celý katalog jako PDF">PDF</a>
     <a class="tlacitko" href="pridat.html" title="Přidat komiks do katalogu">+ Přidat</a>
@@ -25,7 +26,8 @@
   <select id="nakladatel"><option value="">Všichni nakladatelé</option></select>
   <select id="serie"><option value="">Všechny série</option></select>
   <select id="zanr" hidden><option value="">Všechny žánry</option></select>
-  <select id="autor"><option value="">Všichni autoři</option></select>
+  <select id="scenarista" aria-label="Autor scénáře"><option value="">Autor scénáře: všichni</option></select>
+  <select id="kreslir" aria-label="Autor kresby"><option value="">Autor kresby: všichni</option></select>
   <select id="rok"><option value="">Všechny roky</option></select>
   <select id="razeni">
     <option value="nazev">Řadit: název</option>
@@ -33,7 +35,8 @@
     <option value="serie">Řadit: série a číslo</option>
     <option value="nakladatel">Řadit: nakladatel</option>
     <option value="zanr">Řadit: žánr</option>
-    <option value="autor">Řadit: autor</option>
+    <option value="scenarista">Řadit: autor scénáře</option>
+    <option value="kreslir">Řadit: autor kresby</option>
     <option value="cena">Řadit: cena (nejdražší)</option>
     <option value="stran">Řadit: počet stran</option>
   </select>
@@ -45,6 +48,7 @@
   <div id="mrizka" class="mrizka"></div>
   <div id="chybi" hidden></div>
   <div id="hodnota" hidden></div>
+  <div id="mapa" hidden></div>
 </main>
 
 <footer>
@@ -52,6 +56,7 @@
   Vidíte chybu? Klikněte u komiksu na „Navrhnout opravu“.
 </footer>
 
+<script src="mapa.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -74,7 +74,9 @@ function detail(k) {
 }
 
 function karta(k) {
-  const autori = [...new Set([k.scenar, k.kresba].filter(Boolean))].join(" / ");
+  const autori = k.scenar && k.scenar === k.kresba
+    ? [["Scénář i kresba", k.scenar]]
+    : [["Scénář", k.scenar], ["Kresba", k.kresba]].filter(([, jmena]) => jmena);
   const navic = k.pocet > 1 ? `<span class="stitek">${k.pocet}× – na prodej</span>` : "";
   return `<article class="karta">
     <a class="obalka" href="${esc(safeUrl(k.odkaz))}" target="_blank" rel="noopener">
@@ -86,7 +88,7 @@ function karta(k) {
       <div class="meta">${esc(k.nakladatel)}${k.rok ? " · " + esc(k.rok) : ""}</div>
       ${k.serie ? `<div class="meta">Série: ${esc(k.serie)}${k.cisla.length ? " #" + k.cisla.join(", ") : ""}</div>` : ""}
       ${k.zanry.length ? `<div class="zanry">${k.zanry.map((z) => `<span>${esc(z)}</span>`).join("")}</div>` : ""}
-      <div class="autori" title="${esc(autori)}">${esc(autori)}</div>
+      ${autori.map(([role, jmena]) => `<div class="autori" title="${esc(jmena)}"><span class="role">${role}:</span> ${esc(jmena)}</div>`).join("")}
       ${k.poznamka ? `<div class="meta">${esc(k.poznamka)}</div>` : ""}
       ${detail(k)}
       <a class="oprava" href="${opravaUrl(k)}" target="_blank" rel="noopener">Navrhnout opravu</a>
@@ -100,14 +102,16 @@ function filtrovane() {
   const rok = $("#rok").value;
   const serie = $("#serie").value;
   const zanr = $("#zanr").value;
-  const autor = $("#autor").value;
+  const scenarista = $("#scenarista").value;
+  const kreslir = $("#kreslir").value;
   let list = data.komiksy.filter((k) =>
     (tab !== "prodej" || k.pocet > 1) &&
     (!nak || k.nakladatel === nak) &&
     (!rok || k.rok === rok) &&
     (!serie || k.serie === serie) &&
     (!zanr || k.zanry.includes(zanr)) &&
-    (!autor || k.autori.includes(autor)) &&
+    (!scenarista || k.scenariste.includes(scenarista)) &&
+    (!kreslir || k.kreslici.includes(kreslir)) &&
     (!q || norm([k.nazev, k.scenar, k.kresba, k.nakladatel, k.isbn, k.poznamka, k.serie, ...k.zanry].join(" ")).includes(q))
   );
   const by = $("#razeni").value;
@@ -121,7 +125,8 @@ function filtrovane() {
     : by === "zanr" ? coll.compare(last(a.zanry[0]), last(b.zanry[0])) || name(a, b)
     : by === "cena" ? (hodnotaOf(b) ?? -1) - (hodnotaOf(a) ?? -1) || name(a, b)
     : by === "stran" ? (b.stran ?? -1) - (a.stran ?? -1) || name(a, b)
-    : by === "autor" ? coll.compare(last(a.autori[0]), last(b.autori[0])) || name(a, b)
+    : by === "scenarista" ? coll.compare(last(a.scenariste[0]), last(b.scenariste[0])) || name(a, b)
+    : by === "kreslir" ? coll.compare(last(a.kreslici[0]), last(b.kreslici[0])) || name(a, b)
     : name(a, b));
   return list;
 }
@@ -129,10 +134,13 @@ function filtrovane() {
 function render() {
   const chybi = tab === "chybi";
   const hodnota = tab === "hodnota";
-  $("#mrizka").hidden = chybi || hodnota;
+  const mapa = tab === "mapa";
+  $("#mrizka").hidden = chybi || hodnota || mapa;
   $("#chybi").hidden = !chybi;
   $("#hodnota").hidden = !hodnota;
-  $("#filtry").style.display = chybi || hodnota ? "none" : "";
+  $("#mapa").hidden = !mapa;
+  $("#filtry").style.display = chybi || hodnota || mapa ? "none" : "";
+  if (mapa) return renderMapa();
   if (hodnota) return renderHodnota();
   if (chybi) {
     $("#chybi").innerHTML = data.chybejici.length
@@ -157,29 +165,43 @@ function fillSelect(sel, values) {
   [...new Set(values.filter(Boolean))].sort(coll.compare).forEach((v) => sel.add(new Option(v, v)));
 }
 
+let zrusFiltry = () => {};
+
+function prepni(kam) {
+  tab = kam;
+  document.querySelectorAll("nav button[data-tab]").forEach((x) => x.classList.toggle("active", x.dataset.tab === kam));
+  render();
+}
+
+// z mapy: katalog vyfiltrovaný na jednoho autora scénáře nebo kresby
+function ukazAutora(select, jmeno) {
+  zrusFiltry();
+  $(select).value = jmeno;
+  prepni("katalog");
+  window.scrollTo(0, 0);
+}
+
 async function init() {
   data = await (await fetch("data.json", { cache: "no-cache" })).json();
   fillSelect($("#nakladatel"), data.komiksy.map((k) => k.nakladatel));
   fillSelect($("#rok"), data.komiksy.map((k) => k.rok));
   fillSelect($("#serie"), data.komiksy.map((k) => k.serie));
-  fillSelect($("#autor"), data.komiksy.flatMap((k) => k.autori));
+  fillSelect($("#scenarista"), data.komiksy.flatMap((k) => k.scenariste));
+  fillSelect($("#kreslir"), data.komiksy.flatMap((k) => k.kreslici));
   const zanry = data.komiksy.flatMap((k) => k.zanry);
   fillSelect($("#zanr"), zanry);
   $("#zanr").hidden = !zanry.length;
   if (!zanry.length) $("#razeni").querySelector('[value="zanr"]').remove();
   [...$("#rok").options].slice(1).reverse().forEach((o) => $("#rok").add(o));
-  const filtry = ["#hledat", "#nakladatel", "#serie", "#zanr", "#autor", "#rok"];
+  const filtry = ["#hledat", "#nakladatel", "#serie", "#zanr", "#scenarista", "#kreslir", "#rok"];
+  zrusFiltry = () => filtry.forEach((s) => ($(s).value = ""));
   [...filtry, "#razeni"].forEach((s) => $(s).addEventListener("input", render));
-  $("#zrusit").addEventListener("click", () => { filtry.forEach((s) => ($(s).value = "")); render(); });
+  $("#zrusit").addEventListener("click", () => { zrusFiltry(); render(); });
   $("#oko").addEventListener("click", () => {
     localStorage.setItem("comix-hodnota-skryta", document.body.classList.contains("hodnota-skryta") ? "0" : "1");
     nastavOko();
   });
-  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.addEventListener("click", () => {
-    tab = b.dataset.tab;
-    document.querySelectorAll("nav button[data-tab]").forEach((x) => x.classList.toggle("active", x === b));
-    render();
-  }));
+  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.addEventListener("click", () => prepni(b.dataset.tab)));
   nastavOko();
   render();
 }

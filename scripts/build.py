@@ -9,6 +9,8 @@ import openpyxl
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "data" / "katalog.xlsx"
+AUTORI = ROOT / "data" / "autori.xlsx"
+ZEME = ROOT / "data" / "zeme.json"
 OUT = ROOT / "site" / "data.json"
 
 COLUMNS = {
@@ -63,7 +65,37 @@ def to_int(value, default):
         return default
 
 
+def split_authors(text):
+    """„A, B (x, y)“ → ["A", "B (x, y)"]; čárky v závorkách nedělí."""
+    return [a.strip() for a in re.split(r",(?![^()]*\))", text or "") if a.strip()]
+
+
+def load_authors():
+    """data/autori.xlsx → {jméno: {zeme, odhad}}, přezdívky {varianta: jméno} a popisky, které nejsou osoby."""
+    ws = openpyxl.load_workbook(AUTORI, read_only=True, data_only=True).worksheets[0]
+    lands = json.loads(ZEME.read_text(encoding="utf-8"))
+    info, alias, not_people = {}, {}, set()
+    for row in ws.iter_rows(min_row=2, values_only=True):
+        name, land, sure, same = [str(v).strip() if v is not None else "" for v in (tuple(row) + (None,) * 4)[:4]]
+        if not name:
+            continue
+        if same:
+            alias[name] = same
+        elif land == "není osoba":
+            not_people.add(name)
+        elif land and land not in lands:
+            print(f"Pozor: {AUTORI.name}: neznámá země „{land}“ u autora {name}")
+        elif land:
+            info[name] = {"zeme": land, "odhad": sure == "odhad"}
+    return info, alias, not_people, lands
+
+
 def main():
+    authors, alias, not_people, lands = load_authors()
+
+    def people(text):
+        return list(dict.fromkeys(alias.get(a, a) for a in split_authors(text) if a not in not_people))
+
     ws = openpyxl.load_workbook(SRC, read_only=True, data_only=True).worksheets[0]
     rows = ws.iter_rows(values_only=True)
     header = [str(h).strip() if h else "" for h in next(rows)]
@@ -91,7 +123,8 @@ def main():
         rec.pop("cislo_ruc", None)
         rec["cislo"] = rec["cisla"][0] if rec["cisla"] else None
         rec["zanry"] = [z.strip() for z in re.split(r"[,;/]", rec.pop("zanr", "")) if z.strip()]
-        rec["autori"] = sorted({a.strip() for a in re.split(r",(?![^()]*\))", f"{rec.get('scenar', '')},{rec.get('kresba', '')}") if a.strip()})
+        rec["scenariste"] = people(rec.get("scenar"))
+        rec["kreslici"] = people(rec.get("kresba"))
         items.append(rec)
 
     by_series = defaultdict(set)
@@ -106,7 +139,17 @@ def main():
         if gaps:
             missing_issues.append({"serie": serie, "mam": sorted(nums), "chybi": gaps})
 
-    out = {"komiksy": items, "chybejici": missing_issues}
+    used = {a for it in items for a in it["scenariste"] + it["kreslici"]}
+    unknown = sorted(used - authors.keys())
+    if unknown:
+        print(f"Bez země v {AUTORI.name} ({len(unknown)}): {', '.join(unknown)}")
+    used_lands = {authors[a]["zeme"] for a in used if a in authors}
+    out = {
+        "komiksy": items,
+        "chybejici": missing_issues,
+        "autori": {a: authors[a] for a in sorted(used) if a in authors},
+        "zeme": {n: lands[n] for n in sorted(used_lands)},
+    }
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
