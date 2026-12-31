@@ -112,8 +112,6 @@ nav { flex-wrap:wrap; }
 .legenda .lupinek { width:8px; height:14px; border-radius:50%; border:1.5px solid var(--tyz); background:color-mix(in srgb, var(--tyz) 35%, transparent); }
 .tyz { color:var(--muted); font-style:italic; }
 #spoluprace details { color:var(--muted); font-size:.85rem; }
-.bublina.kompilace .kruh { fill-opacity:.35; stroke:var(--muted); stroke-dasharray:4 3; }
-.bublina.kompilace:hover .kruh, .bublina.kompilace:focus-visible .kruh, .bublina.kompilace.vybrana .kruh { fill-opacity:.6; stroke:var(--text); }
 .kompilace-seznam { background:var(--card); border:1px solid var(--line); font-size:.9rem; line-height:1.5; }
 .kompilace-seznam article { padding:10px 14px; border-bottom:1px solid var(--line); }
 .kompilace-seznam article:last-child { border-bottom:0; }

@@ -34,6 +34,8 @@ jobs:
           key: covers-${{ hashFiles('data/katalog.xlsx') }}
           restore-keys: covers-
       - run: python scripts/build_pdf.py
+      # nová verze skriptů a stylů = nová adresa, prohlížeč tak nepoužije starou kopii z mezipaměti
+      - run: sed -i -E "s/(src|href)=\"([a-z]+\.(js|css))\"/\1=\"\2?v=${GITHUB_SHA::8}\"/" site/*.html
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
